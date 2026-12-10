@@ -44,7 +44,11 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     mode='304';await cron(w,env);assert.ok(conditionalSeen);
     mode='ok';d.updated_at=d.checked_at=new Date(Date.now()+1000).toISOString();upstreamTag='"up2"';await cron(w,env);
     const c=await w.fetch(req({'If-None-Match':tag}),env);assert.equal(c.status,304);assert.equal(c.headers.get('X-Data-Checked-At'),d.checked_at);assert.equal(c.headers.get('X-Price-Revision'),pr);
-    const good=clone(d);d.pets[0].forms.R+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
+    const good=clone(d);
+    const invalidRate=clone(good);
+    invalidRate.currency.frost_in_shark=good.currency.frost_in_shark*2;
+    invalidRate.currency.units_per_shark.Frost=1/invalidRate.currency.frost_in_shark;
+    d=invalidRate;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;d.pets[0].forms.R+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Duplicate an ID across categories without changing numeric data.
     const bad=clone(good);bad.food[0].id=bad.pets[0].id;d=bad;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Older, otherwise valid snapshot is not served or written.

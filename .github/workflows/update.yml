@@ -35,13 +35,16 @@ jobs:
           trap 'rm -rf "$candidate"' EXIT
           cp values.json "$candidate/values.json"
           python3 -B scraper.py --output "$candidate/values.json" --reference-dir "$candidate"
-          node tests/verify_original.cjs "$candidate" "$candidate/values.json"
+          node tests/verify_original.cjs "$candidate" "$candidate/values.json" | tee "$candidate/oracle.log"
           CANDIDATE_JSON="$candidate/values.json" node --test tests/worker.test.mjs
+          node tests/publication_report.mjs "$candidate/values.json" "$candidate/oracle.log" "$candidate/verification.json"
+          mv "$candidate/verification.json" verification.json
           mv "$candidate/values.json" values.json
       - name: Publish if changed
         shell: bash
         run: |
-          git add -- values.json
+          git add -- values.json verification.json
+          python3 -B -c 'import hashlib,json,subprocess; report=json.loads(subprocess.check_output(["git","show",":verification.json"])); assert hashlib.sha256(subprocess.check_output(["git","show",":values.json"])).hexdigest()==report["sha256"], "Staged file differs from verified candidate"'
           if git diff --staged --quiet; then
             echo 'values.json is unchanged'
             exit 0
