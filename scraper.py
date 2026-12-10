@@ -337,6 +337,7 @@ def publish(output: Path, snapshot: dict, approved_removals=()) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("values.json"))
+    parser.add_argument("--reference-dir", type=Path, help="Temporary original-module evidence for independent CI verification")
     parser.add_argument("--allow-removal", action="append", default=[], metavar="CATEGORY:ID")
     args = parser.parse_args()
     try:
@@ -368,7 +369,20 @@ def main() -> int:
                     or (final_conflict and snapshot["source"]["catalogue_sha256"] != confirmed["source"]["catalogue_sha256"])):
                 raise ValueError("Unconfirmed anomalies or same-version conflict; retry next scheduled run")
             snapshot = confirmed
+            catalogue, rules_asset, calculator_asset = again, again_rules, again_calculator
             print("Unusual prices confirmed by repeated collection")
+        if args.reference_dir is not None:
+            evidence = args.reference_dir
+            paths = [evidence / "rules-module.js", evidence / "catalogue.json"]
+            if args.output.resolve() in {p.resolve() for p in paths}:
+                raise ValueError("Output collides with temporary evidence")
+            bundle = fetch(BASE_URL + rules_asset, {"application/javascript", "text/javascript"})
+            module = RULES_MODULE.search(bundle)
+            if not module or hashlib.sha256(module[0]).hexdigest() != RULES_HASH:
+                raise ValueError("Original rules changed before independent verification")
+            evidence.mkdir(parents=True, exist_ok=True)
+            paths[0].write_bytes(module[0])
+            paths[1].write_text(json.dumps(catalogue, ensure_ascii=False, allow_nan=False), encoding="utf-8")
         if publish(args.output, snapshot, args.allow_removal):
             print(f"Published {snapshot['counts']['total']} items to {args.output}")
         else:

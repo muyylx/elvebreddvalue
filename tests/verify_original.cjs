@@ -17,7 +17,7 @@ const context = vm.createContext({register:(a,id)=>{
 vm.runInContext('('+src.slice(src.indexOf('e=>'))+')({s:register})',context,{timeout:1000});
 assert.equal(typeof original.U,'function');assert.equal(typeof original.I,'function');assert.equal(typeof original.O,'function');
 const catalogue=JSON.parse(fs.readFileSync(path.join(dir,'catalogue.json'),'utf8'));
-const data=JSON.parse(fs.readFileSync(path.join(dir,'candidate.json'),'utf8'));
+const data=JSON.parse(fs.readFileSync(process.argv[3] || path.join(dir,'candidate.json'),'utf8'));
 const map=new Map(catalogue.pets.map(x=>[x.id,x]));
 const forms=['Normal','R','F','FR','N','NR','NF','NFR','M','MR','MF','MFR'];
 const flags=f=>({ride:f.includes('R')&&f!=='Normal',fly:f.includes('F'),neon:f.startsWith('N')&&f!=='Normal',mega:f.startsWith('M'),default:!(/^[NM]/.test(f)&&f!=='Normal')});
