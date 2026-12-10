@@ -48,7 +48,8 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     const invalidRate=clone(good);
     invalidRate.currency.frost_in_shark=good.currency.frost_in_shark*2;
     invalidRate.currency.units_per_shark.Frost=1/invalidRate.currency.frost_in_shark;
-    d=invalidRate;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;d.pets[0].forms.R+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
+    d=invalidRate;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);
+    d=clone(good);d.pets[0].forms.R+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Duplicate an ID across categories without changing numeric data.
     const bad=clone(good);bad.food[0].id=bad.pets[0].id;d=bad;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Older, otherwise valid snapshot is not served or written.
