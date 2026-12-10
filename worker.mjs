@@ -31,7 +31,7 @@ function validate(d){
     if(a===null||b===null)return a===null&&b===null&&(dec===undefined||dec===null);
     if(!price(a)||!price(b))return false;
     const expected=CONFIG.amvgg?rideDisplay(a,r["Ride Potion"]):a/c.frost_in_shark;
-    if(!near(b,expected))return false;
+    if(b!==expected)return false;
     if(dec!==undefined&&(!decimal(dec)||!near(Number(dec),expected)))return false;
     if(meta?.source_decimal!==undefined&&(!decimal(meta.source_decimal)||!near(Number(meta.source_decimal),a)))return false;
     return true;

@@ -25,6 +25,9 @@ const dragon=map.get(data.currency.frost_reference_id);
 const anchor=original.O(dragon);
 assert.equal(anchor,data.currency.frost_in_shark,'Original Frost reference');
 let checks=0, unknown=0, mismatch=0, cases=[], sourceUnknownZero=0;
+let maxSharkAbs=0,maxSharkRel=0,maxFrostAbs=0,maxFrostRel=0;
+const unknownRecords=[];
+const poolNames=[];
 const pool=[];
 function check(item,row,form,base,converted){
   const expected=original.U(row,original.I(row,flags(form)),false);
@@ -32,14 +35,25 @@ function check(item,row,form,base,converted){
   if(base===null){
     unknown++;
     if(expected===0)sourceUnknownZero++;
+    const selectedFields=['rvalue - nopotion','rvalue','value'];
+    // An unavailable source value must not be promoted to a confirmed zero.
+    if(form==='Normal')assert.ok(selectedFields.every(k=>row[k]==null),'Unknown value has explicit source field '+row.id);
+    unknownRecords.push({id:item.id,name:item.name,hidden:!!item.hidden,form,originalResult:expected??null,
+      sourceFields:Object.fromEntries(selectedFields.map(k=>[k,row[k]??null]))});
     // Missing data is explicitly unavailable in the API even if UI uses zero.
     if(expected!==null&&expected!==undefined&&expected!==0){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected});}
     assert.equal(converted,null);
     return;
   }
   const expectedFrost=expected/Math.max(1,anchor||1);
-  if(base!==expected||converted!==expectedFrost){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected,converted,expectedFrost});}
-  else if(!item.hidden&&!item.technical_placeholder)pool.push([base,expected,converted]);
+  assert.ok(Number.isFinite(expected)&&Number.isFinite(expectedFrost),'Original returned non-finite value '+item.id);
+  const sharkAbs=Math.abs(base-expected),frostAbs=Math.abs(converted-expectedFrost);
+  maxSharkAbs=Math.max(maxSharkAbs,sharkAbs);
+  maxFrostAbs=Math.max(maxFrostAbs,frostAbs);
+  maxSharkRel=Math.max(maxSharkRel,expected===0?0:sharkAbs/Math.abs(expected));
+  maxFrostRel=Math.max(maxFrostRel,expectedFrost===0?0:frostAbs/Math.abs(expectedFrost));
+  if(base!==expected||converted!==expectedFrost){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected,converted,expectedFrost,sharkAbs,frostAbs});}
+  else if(!item.hidden&&!item.technical_placeholder){pool.push([base,expected,converted]);poolNames.push({id:item.id,name:item.name,form});}
 }
 for(const cat of Object.keys(data.counts).filter(k=>k!=='total')){
   for(const x of data[cat]){
@@ -48,19 +62,28 @@ for(const cat of Object.keys(data.counts).filter(k=>k!=='total')){
     else check(x,row,'Normal',x.base_value,x.frost_value);
   }
 }
-console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,mismatch,examples:cases,anchor}));
+console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,mismatch,examples:cases,anchor,maxSharkAbs,maxSharkRel,maxFrostAbs,maxFrostRel,unknownRecords}));
 assert.equal(mismatch,0,'Original Elvebredd per-item price/form differences');
 let seed=0x12345678;
 function random(n){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)%n;}
-let wrongPerItem=0;
+let wrongPerItem=0,maxOldAbs=0,maxOldRel=0,orderMismatch=0,maxOrderAbs=0,oldWorst=null;
+const sorted=pool.map((_,i)=>i).sort((a,b)=>pool[a][0]-pool[b][0]);
+const min=sorted[0],max=sorted.at(-1);
 for(let j=0;j<100000;j++){
   for(let side=0;side<2;side++){
     const len=j%7===0?18:j%7===1?1:random(19), same=random(pool.length);
     let actual=0, expected=0, wrong=0;
-    for(let n=0;n<len;n++){const p=pool[j%7===0?same:random(pool.length)];actual+=p[0];expected+=p[1];wrong+=p[2];}
+    const indices=Array.from({length:len},()=>j%7===0?same:random(pool.length));
+    if(j%29===0&&indices.length>1){indices[0]=min;indices[1]=max;}
+    for(const idx of indices){const p=pool[idx];actual+=p[0];expected+=p[1];wrong+=p[2];}
     assert.equal(actual,expected);
     assert.equal(actual/anchor,expected/anchor);
-    if(wrong!==expected/anchor)wrongPerItem++;
+    const target=expected/anchor;
+    if(wrong!==target){wrongPerItem++;const abs=Math.abs(wrong-target),rel=target===0?0:abs/Math.abs(target);
+      if(abs>maxOldAbs){maxOldAbs=abs;oldWorst={items:indices.map(i=>poolNames[i]),expected:target,actual:wrong};}
+      maxOldRel=Math.max(maxOldRel,rel);}
+    const reversed=[...indices].reverse().reduce((total,idx)=>total+pool[idx][1],0);
+    if(reversed!==expected){orderMismatch++;maxOrderAbs=Math.max(maxOrderAbs,Math.abs(reversed-expected));}
   }
 }
-console.log('ORIGINAL_TRADE_COMPONENTS '+JSON.stringify({trades:100000,sides:200000,rawSumMismatch:0,rawFrostMismatch:0,perItemFrostBinaryDifference:wrongPerItem,scope:'original item evaluator and Frost rate; not independently extracted UI aggregation or display rounding'}));
+console.log('ORIGINAL_TRADE_COMPONENTS '+JSON.stringify({trades:100000,sides:200000,rawSumMismatch:0,rawFrostMismatch:0,perItemFrostBinaryDifference:wrongPerItem,maxOldAbs,maxOldRel,oldWorst,orderMismatch,maxOrderAbs,maxNewAbs:0,maxNewRel:0,scope:'original item evaluator and Frost rate; not independently extracted UI aggregation or display rounding'}));
