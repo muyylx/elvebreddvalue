@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,readdirSync,statSync} from 'node:fs';
+import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {createWorker} from '../worker.mjs';
-const [candidate,oracleLog,output]=process.argv.slice(2);
+const [candidate,oracleLog,output,referenceDir]=process.argv.slice(2);
 assert.ok(candidate&&oracleLog&&output,'Usage: node tests/publication_report.mjs JSON ORACLE_LOG REPORT');
 const bytes=readFileSync(candidate);
 const sha256=x=>createHash('sha256').update(x).digest('hex');
+assert.ok(bytes.length<=16*1024*1024,'Candidate exceeds Worker body limit');
 const data=JSON.parse(bytes.toString('utf8'));
 const text=readFileSync(oracleLog,'utf8');
 const getLine=(label,required=false)=>{
@@ -37,6 +39,13 @@ if(trade){
   for(const k of ['displayMismatch','rawSumMismatch','rawFrostMismatch','sequentialBinary64TotalMismatch'])
     if(k in trade)assert.equal(trade[k],0,k);
 }
+const evidence=referenceDir?{
+  sources:Object.fromEntries(['catalogue.json','rules-module.js'].map(n=>[n,sha256(readFileSync(join(referenceDir,n)))])),
+  items_sha256:sha256(readFileSync(join(referenceDir,'items.json'))),
+  item_records:JSON.parse(readFileSync(join(referenceDir,'items.json'),'utf8')).records.length,
+  item_artifact:'verified-items-'+(process.env.GITHUB_RUN_ID??'local')
+}:null;
+if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.fallback.pets+item.fallback.other,provenance.fallback);assert.equal(trade.trades,100000);}
 const originalFetch=globalThis.fetch;
 let upstreamRequests=0;
 try{
@@ -53,7 +62,7 @@ try{
   assert.equal(conditional.status,304);
   assert.equal((await conditional.arrayBuffer()).byteLength,0);
   assert.equal(upstreamRequests,1,'Unchanged local memo should not reload origin');
-  const result={report_version:2,verification_status:'passed',sha256:sha256(bytes),bytes:bytes.length,
+  const result={report_version:3,verification_status:'passed',sha256:sha256(bytes),bytes:bytes.length,
     checked_at:data.checked_at??data.updated_at,source:data.source,currency:data.currency,counts:data.counts,
     price_revision:res.headers.get('X-Price-Revision'),metadata_revision:res.headers.get('X-Metadata-Revision'),
     etag:tag,schema_version:res.headers.get('X-Schema-Version'),formula_version:res.headers.get('X-Formula-Version'),
@@ -62,6 +71,7 @@ try{
     verification_coverage:{individual_prices:'passed',trade_components:'passed',
       component_trades:trade.trades,original_ui_aggregation:'not_verified',
       worker_mock_origin:'passed',worker_live_authenticated:'not_run',original_ui_profit_wfl:'not_verified'},
+    evidence,worker_source_sha256:sha256(readFileSync(new URL('../worker.mjs',import.meta.url))),
     scope:'Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request',
     ui_profit_and_wfl:'not_independently_verified',run_id:process.env.GITHUB_RUN_ID??null,
     generator_commit:process.env.GITHUB_SHA??null};

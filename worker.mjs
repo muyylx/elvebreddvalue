@@ -1,5 +1,5 @@
 // Versioned, read-only valuation API. No keys or account identifiers in source.
-const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.1.1"};
+const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.2.0"};
 const CATS = ["pets","food","accessories","gifts","eggs","strollers","vehicles","toys","stickers",CONFIG.amvgg?"houses":"other"];
 const FORMS = ["Normal","R","F","FR","N","NR","NF","NFR","M","MR","MF","MFR"];
 const PATHS = new Set(["/","/values","/v1/values","/v2/values",...(CONFIG.amvgg?[]:["/values.json"])]);
@@ -61,7 +61,10 @@ function validate(d){
   if(!CONFIG.amvgg&&(!reference||reference.name!=="Frost Dragon"||reference.hidden||reference.forms.FR!==c.frost_in_shark))return false;
   return total===d.counts.total;
 }
-const hex=async(value)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,"0")).join("");
+const digest=async(bytes)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+// Sort object keys, preserving array order (catalogue order is meaningful).
+const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+const hex=value=>digest(new TextEncoder().encode(canonical(value)));
 const PRICE_FIELDS=new Set(["base_value","forms","ride_potion_value","ride_potion_forms","frost_value","frost_forms","frost_value_decimal","frost_forms_decimal","exact_forms_decimal"]);
 async function prepare(bytes,fetchedAt,upstreamEtag){
   bytes=new Uint8Array(bytes);
@@ -76,22 +79,24 @@ async function prepare(bytes,fetchedAt,upstreamEtag){
     metadata[k]=v.map(x=>Object.fromEntries(Object.entries(x).filter(([key])=>!PRICE_FIELDS.has(key))));
     prices[k]=v.map(x=>({id:x.id,...Object.fromEntries(Object.entries(x).filter(([key])=>PRICE_FIELDS.has(key))),source_decimal:x.price_sources?.base?.source_decimal,form_source_decimals:x.price_sources?.forms?Object.fromEntries(Object.entries(x.price_sources.forms).filter(([,m])=>m.source_decimal!==undefined).map(([f,m])=>[f,m.source_decimal])):undefined}));
   }
-  const [pr,mr]=await Promise.all([hex(prices),hex(metadata)]);
-  return {bytes,meta:{cache_format:2,updated_at,checked_at:checked_at??updated_at,data_updated_at:data_updated_at??updated_at,count:d.counts.total,fetched_at:fetchedAt,upstream_etag:upstreamEtag??null,price_revision:pr,metadata_revision:mr,etag:'W/"'+pr+"-"+mr+'"',schema_version:d.schema_version??"1",formula_version:d.formula_version??"legacy",source_version:d.source?.version??null}};
+  const [pr,mr,bodyHash]=await Promise.all([hex(prices),hex(metadata),digest(bytes)]);
+  return {bytes,meta:{cache_format:3,body_sha256:bodyHash,updated_at,checked_at:checked_at??updated_at,data_updated_at:data_updated_at??updated_at,count:d.counts.total,fetched_at:fetchedAt,upstream_etag:upstreamEtag??null,price_revision:pr,metadata_revision:mr,etag:'W/"'+pr+"-"+mr+'"',schema_version:d.schema_version??"1",formula_version:d.formula_version??"legacy",source_version:d.source?.version??null}};
 }
-function restore(bytes,meta){
-  // The private namespace is written only after full validation and hashing.
-  // On cold reads, validate the saved envelope rather than re-hashing megabytes.
-  if(meta?.cache_format!==2)return null;
+async function restore(bytes,meta){
+  // Every KV read outside the short in-memory window checks exact bytes.
+  // Legacy v2 envelopes are fully revalidated once; malformed v3 is rejected.
+  if(meta?.cache_format!==3)return null;
   const validDigest=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
-  if(!validDigest(meta.price_revision)||!validDigest(meta.metadata_revision)||
+  if(!validDigest(meta.body_sha256)||!validDigest(meta.price_revision)||!validDigest(meta.metadata_revision)||
     meta.etag!=='W/"'+meta.price_revision+"-"+meta.metadata_revision+'"'||
     !Number.isSafeInteger(meta.count)||meta.count<=0||
     ![meta.fetched_at,meta.checked_at,meta.updated_at,meta.data_updated_at].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=Date.now()+120000)||
     Date.parse(meta.updated_at)!==Date.parse(meta.checked_at)||Date.parse(meta.data_updated_at)>Date.parse(meta.checked_at)||
     typeof meta.schema_version!=="string"||typeof meta.formula_version!=="string"||
     !bytes||bytes.byteLength===0||bytes.byteLength>LIMIT)return null;
-  return {bytes:new Uint8Array(bytes),meta};
+  const body=new Uint8Array(bytes);
+  if(await digest(body)!==meta.body_sha256)throw new Error("BACKUP_DIGEST_MISMATCH");
+  return {bytes:body,meta};
 }
 function age(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.checked_at));}
 function fetchedAge(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.fetched_at));}
@@ -103,7 +108,7 @@ function rollback(next,prev){
 }
 function etagMatches(header,etag){return !!header&&header.split(",").some(v=>{v=v.trim();return v==="*"||v.replace(/^W\//,"")===etag.replace(/^W\//,"");});}
 async function readSource(url,accept,prior,conditional){
-  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),10000);
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);
   try{
     const headers={Accept:accept,"Cache-Control":"no-cache","User-Agent":"valuation-worker"};
     if(conditional&&prior?.meta.upstream_etag)headers["If-None-Match"]=prior.meta.upstream_etag;
@@ -122,14 +127,15 @@ function output(req,current,status,start){
   return etagMatches(req.headers.get("If-None-Match"),m.etag)?new Response(null,{status:304,headers}):new Response(current.bytes,{status:200,headers});
 }
 export function createWorker(){
-  let memo=null,readAt=0,pending=null,pendingScheduled=null;
+  let memo=null,readAt=0,pending=null,pendingScheduled=null,failures=0,retryAt=0,lastFailure=null;
   async function stored(env,force=false){
     if(!force&&memo&&Date.now()-readAt<30000)return memo;
     if(env.VALUES_BACKUP){
       try{
         const old=await env.VALUES_BACKUP.getWithMetadata(KEY,{type:"arrayBuffer"});
         if(old.value&&old.metadata&&Number.isFinite(Date.parse(old.metadata.fetched_at))){
-          const saved=restore(old.value,old.metadata)??await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag);
+          const saved=await restore(old.value,old.metadata)??(old.metadata.cache_format===2?await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag):null);
+          if(!saved)throw new Error("INVALID_BACKUP_METADATA");
           if(!rollback(saved,memo)&&(!memo||Date.parse(saved.meta.checked_at)>Date.parse(memo.meta.checked_at)||Date.parse(saved.meta.fetched_at)>=Date.parse(memo.meta.fetched_at)))memo=saved;
         }
       }catch(e){console.warn("Backup read failed",String(e?.message||e).slice(0,120));}
@@ -148,12 +154,18 @@ export function createWorker(){
     }
     if(!result)throw last??new Error("SOURCE_NETWORK_ERROR");
     if(rollback(result,memo))throw new Error("SOURCE_ROLLBACK");
+    // Publish a valid fresh result in memory even if persistence fails.
+    memo=result;readAt=Date.now();failures=0;retryAt=0;lastFailure=null;
     if(persist&&env.VALUES_BACKUP){
-      // Only the scheduled refresher writes the persistent snapshot.
-      await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
+      try{
+        // A final read catches visible newer generations. KV is eventually
+        // consistent; this is not a cross-isolate compare-and-swap.
+        const visible=await stored(env,true);
+        if(rollback(result,visible))throw new Error("SOURCE_ROLLBACK");
+        await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
+      }catch(e){console.warn("Backup write failed",String(e?.message||e).slice(0,120));}
     }
-    if(rollback(result,memo))throw new Error("SOURCE_ROLLBACK");
-    memo=result;readAt=Date.now();return result;
+    return memo;
   }
   function load(env,persist=false){
     // Coalesce cron and demand refreshes within one isolate.
@@ -165,7 +177,7 @@ export function createWorker(){
       return pendingScheduled;
     }
     if(pendingScheduled)return pendingScheduled;
-    if(!pending)pending=refresh(env,false).finally(()=>{pending=null;});
+    if(!pending)pending=refresh(env,false).catch(e=>{lastFailure=e;failures++;retryAt=Date.now()+Math.min(120000,5000*2**Math.min(failures-1,5));throw e;}).finally(()=>{pending=null;});
     return pending;
   }
   return {
@@ -182,6 +194,7 @@ export function createWorker(){
         return output(req,saved,age(saved.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
       let failure;
       try{
+        if(Date.now()<retryAt)throw lastFailure??new Error("SOURCE_NETWORK_ERROR");
         const fresh=await load(env);
         if(age(fresh.meta)<=MAX_AGE_MS)return output(req,fresh,age(fresh.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
         failure=new Error("STALE_EXPIRED");

@@ -26,12 +26,27 @@ const anchor=original.O(dragon);
 assert.equal(anchor,data.currency.frost_in_shark,'Original Frost reference');
 let checks=0, unknown=0, mismatch=0, cases=[], sourceUnknownZero=0;
 let maxSharkAbs=0,maxSharkRel=0,maxFrostAbs=0,maxFrostRel=0;
-const unknownRecords=[];
+const unknownRecords=[], evidence=[];
+const categories={'pets':'pets','food':'food','pet wear':'accessories','gifts':'gifts','eggs':'eggs','strollers':'strollers','vehicles':'vehicles','toys':'toys','stickers':'stickers','other':'other'};
+const decimalDiff={pets:0,other:0,maxAbs:0};
+const fallback={pets:0,other:0};
 const poolNames=[];
 const pool=[];
-function check(item,row,form,base,converted){
+function check(item,row,form,base,converted,category){
   const expected=original.U(row,original.I(row,flags(form)),false);
   checks++;
+  const pet=category==='pets',meta=pet?item.price_sources.forms[form]:item.price_sources.base;
+  const decimal=pet?item.frost_forms_decimal[form]:item.frost_value_decimal;
+  const originalConverted=base===null?null:expected/Math.max(1,anchor||1);
+  if(meta.status==='fallback')fallback[pet?'pets':'other']++;
+  if(base!==null){
+    assert.ok(typeof decimal==='string'&&Number.isFinite(Number(decimal)),'Invalid decimal Frost '+item.id+' '+form);
+    const delta=Math.abs(Number(decimal)-converted);
+    if(delta){decimalDiff[pet?'pets':'other']++;decimalDiff.maxAbs=Math.max(decimalDiff.maxAbs,delta);}
+  }else assert.equal(decimal,null);
+  evidence.push({id:item.id,name:item.name,category,form,hidden:!!row.hidden,onlyRegular:!!row.onlyRegular,
+    original_base:expected??null,exported_base:base,original_converted:originalConverted,exported_converted:converted,
+    decimal_frost:decimal,provenance:meta,result:base===null?'unknown_not_zero':base===expected&&converted===originalConverted?'equal':'mismatch'});
   if(base===null){
     unknown++;
     if(expected===0)sourceUnknownZero++;
@@ -58,11 +73,13 @@ function check(item,row,form,base,converted){
 for(const cat of Object.keys(data.counts).filter(k=>k!=='total')){
   for(const x of data[cat]){
     const row=map.get(x.id);assert.ok(row,'Missing source ID');
-    if(cat==='pets'){for(const f of forms)check(x,row,f,x.forms[f],x.frost_forms[f]);}
-    else check(x,row,'Normal',x.base_value,x.frost_value);
+    assert.equal(x.name,row.name,'Source name '+x.id);assert.equal(cat,categories[row.type],'Source category '+x.id);assert.equal(x.hidden,!!row.hidden,'Source visibility '+x.id);
+    if(cat==='pets'){assert.equal(!!row.onlyRegular,false,'Current contract does not support restricted forms');for(const f of forms)check(x,row,f,x.forms[f],x.frost_forms[f],cat);}
+    else check(x,row,'Normal',x.base_value,x.frost_value,cat);
   }
 }
-console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,mismatch,examples:cases,anchor,maxSharkAbs,maxSharkRel,maxFrostAbs,maxFrostRel,unknownRecords}));
+if(process.env.ITEM_REPORT)fs.writeFileSync(process.env.ITEM_REPORT,JSON.stringify({base:'Shark',converted:'Frost',records:evidence}));
+console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,mismatch,examples:cases,anchor,maxSharkAbs,maxSharkRel,maxFrostAbs,maxFrostRel,unknownRecords,fallback,decimal_frost_number_differences:decimalDiff,special_fallback_pet_forms:evidence.filter(x=>[590,3350,3351].includes(x.id))}));
 assert.equal(mismatch,0,'Original Elvebredd per-item price/form differences');
 let seed=0x12345678;
 function random(n){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)%n;}
