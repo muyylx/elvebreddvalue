@@ -1,9 +1,9 @@
 {
-  "report_version": 2,
+  "report_version": 3,
   "verification_status": "passed",
-  "sha256": "77e8b50434f1a93b8a571ec3c20eed82c3acd7ac6ede0934fddf6ee7f1f3b895",
+  "sha256": "5722cef7e2de44d0c7dcde24cbd387d15fef660f4fdeb6681783f6d245bd050b",
   "bytes": 3835497,
-  "checked_at": "2026-12-10T21:26:46.277665+00:00",
+  "checked_at": "2026-12-10T21:27:14.725676+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
     "version": 710,
@@ -38,13 +38,13 @@
     "other": 32,
     "total": 3535
   },
-  "price_revision": "35a2226744b215ddff2f8b5c10a01b42c59fda8d0fdb0a5c266135f81a4cab76",
-  "metadata_revision": "73dafacd8f1a866d59dd15c9fff3b198031da5b912d20c8754a5a510378323ab",
-  "etag": "W/\"35a2226744b215ddff2f8b5c10a01b42c59fda8d0fdb0a5c266135f81a4cab76-73dafacd8f1a866d59dd15c9fff3b198031da5b912d20c8754a5a510378323ab\"",
+  "price_revision": "74fa860076dd564b512e54c7c085a9f188510e4f8570bece88a7e2b8ca2d7108",
+  "metadata_revision": "ef75d15f196275de121cf14eeebf51167a319ec44af5d8e91ccfaff0e1eecb64",
+  "etag": "W/\"74fa860076dd564b512e54c7c085a9f188510e4f8570bece88a7e2b8ca2d7108-ef75d15f196275de121cf14eeebf51167a319ec44af5d8e91ccfaff0e1eecb64\"",
   "schema_version": "2.1",
   "formula_version": "elvebredd-6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043",
   "api_version": "1.0.1",
-  "worker_version": "1.1.1",
+  "worker_version": "1.2.0",
   "item_verification": {
     "checks": 12500,
     "unknown": 17,
@@ -261,6 +261,665 @@
           "value": null
         }
       }
+    ],
+    "fallback": {
+      "pets": 36,
+      "other": 2703
+    },
+    "decimal_frost_number_differences": {
+      "pets": 1965,
+      "other": 839,
+      "maxAbs": 8.881784197001252e-16
+    },
+    "special_fallback_pet_forms": [
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "Normal",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "R",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "F",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "FR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "N",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "NR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "NF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "NFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "M",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "MR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "MF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 590,
+        "name": "Dylan",
+        "category": "pets",
+        "form": "MFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "Normal",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "R",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "F",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "FR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "N",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "NR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "NF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "NFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "M",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "MR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "MF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3350,
+        "name": "Pistachio",
+        "category": "pets",
+        "form": "MFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "Normal",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "R",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "F",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "FR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "N",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "NR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "NF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "NFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "M",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "MR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "MF",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      },
+      {
+        "id": 3351,
+        "name": "River",
+        "category": "pets",
+        "form": "MFR",
+        "hidden": false,
+        "onlyRegular": false,
+        "original_base": 0.67,
+        "exported_base": 0.67,
+        "original_converted": 0.0020489296636085627,
+        "exported_converted": 0.0020489296636085627,
+        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "provenance": {
+          "field": "value",
+          "status": "fallback"
+        },
+        "result": "equal"
+      }
     ]
   },
   "trade_verification": {
@@ -373,7 +1032,7 @@
     "maxNewRel": 0,
     "scope": "original item evaluator and Frost rate; not independently extracted UI aggregation or display rounding"
   },
-  "worker_body_sha256": "77e8b50434f1a93b8a571ec3c20eed82c3acd7ac6ede0934fddf6ee7f1f3b895",
+  "worker_body_sha256": "5722cef7e2de44d0c7dcde24cbd387d15fef660f4fdeb6681783f6d245bd050b",
   "provenance": {
     "source": 9744,
     "fallback": 2739,
@@ -650,8 +1309,18 @@
     "worker_live_authenticated": "not_run",
     "original_ui_profit_wfl": "not_verified"
   },
+  "evidence": {
+    "sources": {
+      "catalogue.json": "d8a3b5a621f6001ed13977223b391d170e394dacdf958b5b03cf54b154ce27e9",
+      "rules-module.js": "6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043"
+    },
+    "items_sha256": "0a139a9ce82363c8a5e1dabbff59bb3b8c9768fca4f77fa513dfa57c4cf2822f",
+    "item_records": 12500,
+    "item_artifact": "verified-items-48651471382"
+  },
+  "worker_source_sha256": "6691e94144f147f24fdbf87494df2fd01082168809d8bc0dce25e4ca20c32c16",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "48651381903",
-  "generator_commit": "d073c7d28315e512cce49e583c5701277fd951ba"
+  "run_id": "48651471382",
+  "generator_commit": "aab6b9d1bb99ea8be4a80a8ea912a3a208dd61e5"
 }
