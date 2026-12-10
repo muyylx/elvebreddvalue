@@ -20,10 +20,18 @@
 
 ## Обновление
 
-GitHub Actions проверяет каталог каждый час на 17-й минуте UTC. Ручной запуск доступен через **Actions → Update values → Run workflow**. Новый коммит создаётся при изменении данных. При ошибке загрузки, изменении правил калькулятора или пропаже прежних цен сохраняется последняя успешная выгрузка.
+GitHub Actions проверяет каталог каждый час на 17-й минуте UTC. Ручной запуск доступен через **Actions → Update values → Run workflow**. Новый коммит создаётся после каждой успешной проверки, даже если цены не изменились. При ошибке загрузки, изменении правил калькулятора или пропаже прежних цен сохраняется последняя успешная выгрузка.
 
 Для локального запуска используйте Python 3.10 или новее.
 
 ```bash
 python3 scraper.py --output values.json
 ```
+
+## Valuation and matching integrity
+
+`checked_at` and the backward-compatible `updated_at` identify the last successful verified collection. `data_updated_at` tracks the last change to exported data. The new `price_sources` object identifies the actual source field selected for each price and distinguishes source, fallback and missing values. It deliberately preserves the existing fallback order until an independent live calculator check proves it wrong. Source float literals and existing Frost fields are unchanged: no arbitrary decimal rounding is applied. Use `valuation.trade_totals` for decimal summation in Shark followed by conversion to Frost; UI-specific rounding remains unverified.
+
+Matching is by category and stable ID. `matchable` excludes hidden records and placeholder names, `match_candidate_ids` lists visible IDs sharing a normalized name in the same category, and `match_ambiguous` requires explicit resolution. `price_available` distinguishes zero from missing prices. Do not infer cross-source aliases from similar strings (including potion names). All original rows and price fields remain available.
+
+After confirming a genuine deletion, run `python3 scraper.py --allow-removal CATEGORY:ID` with each reviewed ID. The default scheduled run remains fail-closed. Run offline checks using `python3 -B -m unittest discover -s tests`. Every export additionally checks IDs, source fields, provenance, conversion and compatibility with the existing API. This is a raw-catalogue consistency check, not a live website oracle.

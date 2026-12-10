@@ -16,6 +16,8 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from valuation import annotate_matching, verify_export
+
 BASE_URL = "https://elvebredd.com"
 CALCULATOR = BASE_URL + "/adopt-me-calculator"
 MAX_BYTES = 8 * 1024 * 1024
@@ -155,12 +157,16 @@ def number(value: object) -> int | float | None:
     return value
 
 
-def shark_price(row: dict, field: str) -> int | float | None:
+def shark_price_source(row: dict, field: str):
     for key in (field, "rvalue", "value"):
         value = number(row.get(key))
         if value is not None:
-            return value
-    return None
+            return value, {"field": key, "status": "source" if key == field else "fallback"}
+    return None, {"field": None, "status": "missing"}
+
+
+def shark_price(row: dict, field: str) -> int | float | None:
+    return shark_price_source(row, field)[0]
 
 
 def read_rows(catalogue: dict) -> dict[str, list[dict]]:
@@ -206,7 +212,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     for category, rows in groups.items():
         items = []
         for row in rows:
-            base = shark_price(row, "rvalue - nopotion")
+            base, provenance = shark_price_source(row, "rvalue - nopotion")
             item = {
                 "id": row["id"],
                 "name": row["name"],
@@ -216,9 +222,12 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
                 "price_unit": "Shark",
                 "base_value": base,
                 "frost_value": base / frost_in_shark if base is not None else None,
+                "price_sources": {"base": provenance},
             }
             if category == "pets" and not row.get("onlyRegular"):
-                forms = {form: shark_price(row, f"{tier} - {potion}") for form, tier, potion in FORMS}
+                extracted = {form: shark_price_source(row, f"{tier} - {potion}") for form, tier, potion in FORMS}
+                forms = {form: pair[0] for form, pair in extracted.items()}
+                item["price_sources"]["forms"] = {form: pair[1] for form, pair in extracted.items()}
                 item["forms"] = forms
                 item["frost_forms"] = {
                     form: value / frost_in_shark if value is not None else None
@@ -228,9 +237,20 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
         if not any(item["base_value"] is not None for item in items):
             raise ValueError(f"No valid prices in {category}")
         result[category] = sorted(items, key=lambda item: item["id"])
+    annotate_matching(result)
     counts = {category: len(items) for category, items in result.items()}
-    return {
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+    checked_at = datetime.now(timezone.utc).isoformat()
+    snapshot = {
+        "updated_at": checked_at,
+        "checked_at": checked_at,
+        "data_updated_at": checked_at,
+        "calculation": {
+            "base_unit": "Shark",
+            "item_value": "base_value",
+            "pet_form_value": "forms",
+            "frost_total": "sum_shark_then_divide_by_frost_in_shark",
+            "display_rounding": "not_verified",
+        },
         "counts": {**counts, "total": sum(counts.values())},
         **result,
         "currency": {
@@ -249,7 +269,12 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     }
 
 
-def validate_update(previous: dict, current: dict) -> None:
+    verify_export(catalogue, snapshot, CATEGORIES.values(), FORMS)
+    return snapshot
+
+
+def validate_update(previous: dict, current: dict, approved_removals=()) -> None:
+    approved = set(approved_removals)
     if current["source"]["version"] < previous.get("source", {}).get("version", -1):
         raise ValueError("Elvebredd returned an older catalogue")
     for category in CATEGORIES.values():
@@ -257,6 +282,8 @@ def validate_update(previous: dict, current: dict) -> None:
         for item in previous.get(category, []):
             replacement = new_items.get(item["id"])
             if replacement is None:
+                if f"{category}:{item['id']}" in approved:
+                    continue
                 raise ValueError(f"Published ID {item['id']} disappeared from {category}")
             if item["base_value"] is not None and replacement["base_value"] is None:
                 raise ValueError(f"Published price disappeared for {item['name']}")
@@ -265,15 +292,16 @@ def validate_update(previous: dict, current: dict) -> None:
                     raise ValueError(f"Published form {form} disappeared for {item['name']}")
 
 
-def publish(output: Path, snapshot: dict) -> bool:
+def publish(output: Path, snapshot: dict, approved_removals=()) -> bool:
     if output.exists():
         previous = json.loads(output.read_bytes())
         if not isinstance(previous, dict):
             raise ValueError("The previous snapshot is not a JSON object")
-        validate_update(previous, snapshot)
-        data_keys = (*CATEGORIES.values(), "currency", "counts")
+        validate_update(previous, snapshot, approved_removals)
+        data_keys = (*CATEGORIES.values(), "currency", "counts", "calculation")
         if all(previous.get(key) == snapshot[key] for key in data_keys):
-            return False
+            snapshot["data_updated_at"] = previous.get("data_updated_at", previous["updated_at"])
+            print("Prices unchanged; successful check timestamp refreshed")
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as stream:
@@ -292,12 +320,17 @@ def publish(output: Path, snapshot: dict) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("values.json"))
+    parser.add_argument("--allow-removal", action="append", default=[], metavar="CATEGORY:ID")
     args = parser.parse_args()
     try:
+        if any(not any(token.startswith(key + ":") and token[len(key)+1:].isascii()
+                       and token[len(key)+1:].isdigit() for key in CATEGORIES.values())
+               for token in args.allow_removal):
+            raise ValueError("Invalid --allow-removal CATEGORY:ID")
         catalogue, scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
         rules_asset, calculator_asset = verify_source(scripts)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
-        if publish(args.output, snapshot):
+        if publish(args.output, snapshot, args.allow_removal):
             print(f"Published {snapshot['counts']['total']} items to {args.output}")
         else:
             print("Elvebredd prices and catalogue are unchanged")
