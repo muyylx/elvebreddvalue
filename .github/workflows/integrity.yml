@@ -8,7 +8,7 @@ permissions:
 jobs:
   offline-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,8 +29,8 @@ jobs:
           set -euo pipefail
           candidate=$(mktemp -d)
           cp values.json "$candidate/values.json"
-          python3 -B scraper.py --output "$candidate/values.json" --reference-dir "$candidate"
+          python3 -B scraper.py --output "$candidate/values.json" --reference-dir "$candidate" | tee "$candidate/scraper.log"
           python3 -B -c 'import sys; from pathlib import Path; p=Path(sys.argv[1]); assert p.stat().st_size <= 16*1024*1024; print("Candidate size:",p.stat().st_size)' "$candidate/values.json"
           CANDIDATE_JSON="$candidate/values.json" node --test tests/worker.test.mjs
-          node tests/verify_original.cjs "$candidate" "$candidate/values.json" | tee "$candidate/oracle.log"
-          node tests/publication_report.mjs "$candidate/values.json" "$candidate/oracle.log" "$candidate/verification.json"
+          ITEM_REPORT="$candidate/items.json" node tests/verify_original.cjs "$candidate" "$candidate/values.json" | tee "$candidate/oracle.log"
+          node tests/publication_report.mjs "$candidate/values.json" "$candidate/oracle.log" "$candidate/verification.json" "$candidate"

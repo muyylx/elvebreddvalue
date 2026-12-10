@@ -9,10 +9,12 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const stamp=(data,ms=Date.now())=>{const t=new Date(ms).toISOString();data.updated_at=t;data.checked_at=t;data.data_updated_at=t;return data;};
 const req=(headers={},method='GET',path='/values')=>new Request('https://example.invalid'+path,{method,headers:{'X-API-Key':'test-only',...headers}});
 function kv(){
-  let value=null,metadata=null;
+  let value=null,metadata=null,failWrite=false;
   return {
     async getWithMetadata(){return {value,metadata};},
-    async put(key,bytes,opts){value=bytes.slice().buffer;metadata=clone(opts.metadata);},
+    async put(key,bytes,opts){if(failWrite)throw new Error('KV_WRITE_FAILURE');value=bytes.slice().buffer;metadata=clone(opts.metadata);},
+    fail(){failWrite=true;},
+    corrupt(){const bytes=new Uint8Array(value);bytes[0]^=1;},
     inspect(){return metadata;},
     age(ms){metadata.fetched_at=new Date(Date.now()-ms).toISOString();}
   };
@@ -89,4 +91,36 @@ test('scheduled refresh coalesces cold readers and cron in one isolate',async()=
     for(const res of results.slice(2)){assert.equal(res.status,200);assert.equal(await res.text(),JSON.stringify(d));}
     assert.equal(new TextDecoder().decode((await backup.getWithMetadata()).value),JSON.stringify(d));
   }finally{release();globalThis.fetch=originalFetch;}
+});
+
+test('canonical revisions ignore object key order; metadata changes alter only metadata revision',async()=>{
+  let d=stamp(clone(fixture)),originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>new Response(JSON.stringify(d),{headers:{ETag:'"order"'}});
+  const env={API_KEY:'test-only',VALUES_BACKUP:kv()},w=createWorker();
+  const reorder=x=>Array.isArray(x)?x.map(reorder):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).reverse().map(k=>[k,reorder(x[k])])):x;
+  try{
+    await cron(w,env);const a=await w.fetch(req(),env),tag=a.headers.get('ETag'),pr=a.headers.get('X-Price-Revision');
+    d=reorder(d);await cron(w,env);const b=await w.fetch(req({'If-None-Match':tag}),env);
+    assert.equal(b.status,304);assert.equal(b.headers.get('X-Price-Revision'),pr);
+    d.food[0].name+=' TEST';d.updated_at=d.checked_at=d.data_updated_at=new Date(Date.now()+1000).toISOString();
+    await cron(w,env);const c=await w.fetch(req({'If-None-Match':tag}),env);
+    assert.equal(c.status,200);assert.equal(c.headers.get('X-Price-Revision'),pr);assert.notEqual(c.headers.get('ETag'),tag);
+  }finally{globalThis.fetch=originalFetch;}
+});
+test('corrupt KV body is rejected, fresh data survives failed KV write, failed source backs off',async()=>{
+  let d=stamp(clone(fixture)),down=false,calls=0;
+  const originalFetch=globalThis.fetch;
+  globalThis.fetch=async()=>{calls++;return down?new Response('down',{status:503}):new Response(JSON.stringify(d));};
+  const backup=kv(),env={API_KEY:'test-only',VALUES_BACKUP:backup},w=createWorker();
+  try{
+    await cron(w,env);assert.equal(backup.inspect().cache_format,3);
+    const old=backup.inspect().checked_at;
+    backup.fail();d.updated_at=d.checked_at=d.data_updated_at=new Date(Date.now()+1000).toISOString();
+    await cron(w,env);const fresh=await w.fetch(req(),env);
+    assert.equal(fresh.status,200);assert.equal(fresh.headers.get('X-Data-Checked-At'),d.checked_at);
+    assert.equal(backup.inspect().checked_at,old);
+    backup.corrupt();down=true;
+    const cold=createWorker();assert.equal((await cold.fetch(req(),env)).status,502);
+    const before=calls;assert.equal((await cold.fetch(req(),env)).status,502);assert.equal(calls,before,'cooldown prevents repeated upstream failures');
+  }finally{globalThis.fetch=originalFetch;}
 });
