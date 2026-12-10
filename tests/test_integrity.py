@@ -36,6 +36,9 @@ class IntegrityTests(unittest.TestCase):
         annotate_matching({"toys": rows})
         self.assertEqual(rows[0]["match_candidate_ids"], [1, 2])
         self.assertTrue(rows[1]["match_ambiguous"])
+        self.assertFalse(rows[0]["auto_name_matchable"])
+        self.assertFalse(rows[1]["auto_name_matchable"])
+        self.assertFalse(rows[2]["auto_name_matchable"])
         self.assertFalse(rows[2]["matchable"])
         self.assertFalse(rows[3]["price_available"])
         self.assertTrue(rows[4]["price_available"])
@@ -104,6 +107,8 @@ class ExtendedIntegrityTests(unittest.TestCase):
         self.assertTrue(rows[0]["identifiable"])
         self.assertFalse(rows[0]["valuable"])
         self.assertTrue(rows[0]["loose_match_ambiguous"])
+        self.assertFalse(rows[0]["auto_name_matchable"])
+        self.assertFalse(rows[1]["auto_name_matchable"])
         self.assertEqual(rows[0]["loose_match_candidate_ids"], [1, 2])
         self.assertFalse(rows[0]["match_ambiguous"])
 

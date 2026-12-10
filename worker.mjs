@@ -1,5 +1,5 @@
 // Versioned, read-only valuation API. No keys or account identifiers in source.
-const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.1.0"};
+const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.1.1"};
 const CATS = ["pets","food","accessories","gifts","eggs","strollers","vehicles","toys","stickers",CONFIG.amvgg?"houses":"other"];
 const FORMS = ["Normal","R","F","FR","N","NR","NF","NFR","M","MR","MF","MFR"];
 const PATHS = new Set(["/","/values","/v1/values","/v2/values",...(CONFIG.amvgg?[]:["/values.json"])]);
@@ -122,7 +122,7 @@ function output(req,current,status,start){
   return etagMatches(req.headers.get("If-None-Match"),m.etag)?new Response(null,{status:304,headers}):new Response(current.bytes,{status:200,headers});
 }
 export function createWorker(){
-  let memo=null,readAt=0,pending=null;
+  let memo=null,readAt=0,pending=null,pendingScheduled=null;
   async function stored(env,force=false){
     if(!force&&memo&&Date.now()-readAt<30000)return memo;
     if(env.VALUES_BACKUP){
@@ -147,6 +147,7 @@ export function createWorker(){
       catch(e){last=e;}
     }
     if(!result)throw last??new Error("SOURCE_NETWORK_ERROR");
+    if(rollback(result,memo))throw new Error("SOURCE_ROLLBACK");
     if(persist&&env.VALUES_BACKUP){
       // Only the scheduled refresher writes the persistent snapshot.
       await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
@@ -155,7 +156,15 @@ export function createWorker(){
     memo=result;readAt=Date.now();return result;
   }
   function load(env,persist=false){
-    if(persist)return refresh(env,true);
+    // Coalesce cron and demand refreshes within one isolate.
+    if(persist){
+      if(!pendingScheduled)pendingScheduled=(async()=>{
+        if(pending)await pending.catch(()=>{});
+        return refresh(env,true);
+      })().finally(()=>{pendingScheduled=null;});
+      return pendingScheduled;
+    }
+    if(pendingScheduled)return pendingScheduled;
     if(!pending)pending=refresh(env,false).finally(()=>{pending=null;});
     return pending;
   }

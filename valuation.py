@@ -44,6 +44,9 @@ def annotate_matching(groups):
             loose_candidates = loose_groups.get(item["loose_match_name"], []) if item["identifiable"] else []
             item["loose_match_candidate_ids"] = loose_candidates
             item["loose_match_ambiguous"] = len(loose_candidates) > 1
+            # Stable-ID lookup is separate from automatic name resolution.
+            item["auto_name_matchable"] = (item["identifiable"] and len(candidates) == 1
+                                           and len(loose_candidates) <= 1)
             if "forms" in item:
                 item["form_price_available"] = {key: value is not None for key, value in item["forms"].items()}
 

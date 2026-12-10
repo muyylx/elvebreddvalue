@@ -15,7 +15,24 @@ const getLine=(label,required=false)=>{
 };
 const item=getLine('ITEM_PARITY')??getLine('ORIGINAL_ITEM_PARITY',true);
 assert.equal(item.mismatch,0);
-const trade=getLine('PARITY_STRESS')??getLine('ORIGINAL_TRADE_COMPONENTS');
+const trade=getLine('ORIGINAL_TRADE_COMPONENTS',true);
+const provenance={source:0,fallback:0,missing:0,ambiguous_records:[]};
+for(const category of Object.keys(data.counts).filter(k=>k!=='total')){
+  for(const entry of data[category]){
+    // Normal and base are the same position for pets.
+    const fields=category==='pets'?Object.values(entry.price_sources.forms):[entry.price_sources.base];
+    for(const field of fields){assert.ok(['source','fallback','missing'].includes(field.status));provenance[field.status]++;}
+    const ambiguous=entry.match_ambiguous||entry.loose_match_ambiguous;
+    if(ambiguous){
+      provenance.ambiguous_records.push({category,id:entry.id,name:entry.name,exact:entry.match_candidate_ids,loose:entry.loose_match_candidate_ids});
+      assert.equal(entry.auto_name_matchable,false);
+    }
+    assert.equal(entry.auto_name_matchable,entry.identifiable&&entry.match_candidate_ids.length===1&&entry.loose_match_candidate_ids.length<=1);
+  }
+}
+assert.equal(provenance.source+provenance.fallback+provenance.missing,item.checks);
+assert.equal(provenance.missing,item.unknown);
+assert.equal(item.unknownRecords.length,item.unknown);
 if(trade){
   for(const k of ['displayMismatch','rawSumMismatch','rawFrostMismatch','sequentialBinary64TotalMismatch'])
     if(k in trade)assert.equal(trade[k],0,k);
@@ -36,12 +53,15 @@ try{
   assert.equal(conditional.status,304);
   assert.equal((await conditional.arrayBuffer()).byteLength,0);
   assert.equal(upstreamRequests,1,'Unchanged local memo should not reload origin');
-  const result={report_version:1,verification_status:'passed',sha256:sha256(bytes),bytes:bytes.length,
+  const result={report_version:2,verification_status:'passed',sha256:sha256(bytes),bytes:bytes.length,
     checked_at:data.checked_at??data.updated_at,source:data.source,currency:data.currency,counts:data.counts,
     price_revision:res.headers.get('X-Price-Revision'),metadata_revision:res.headers.get('X-Metadata-Revision'),
     etag:tag,schema_version:res.headers.get('X-Schema-Version'),formula_version:res.headers.get('X-Formula-Version'),
     api_version:res.headers.get('X-API-Version'),worker_version:res.headers.get('X-Worker-Version'),
-    item_verification:item,trade_verification:trade,worker_body_sha256:sha256(body),
+    item_verification:item,trade_verification:trade,worker_body_sha256:sha256(body),provenance,
+    verification_coverage:{individual_prices:'passed',trade_components:'passed',
+      component_trades:trade.trades,original_ui_aggregation:'not_verified',
+      worker_mock_origin:'passed',worker_live_authenticated:'not_run',original_ui_profit_wfl:'not_verified'},
     scope:'Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request',
     ui_profit_and_wfl:'not_independently_verified',run_id:process.env.GITHUB_RUN_ID??null,
     generator_commit:process.env.GITHUB_SHA??null};

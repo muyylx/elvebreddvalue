@@ -57,10 +57,36 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     // New process with expired fetch age attempts upstream, then uses reserve.
     env.VALUES_BACKUP.age(7*60000);mode='down';
     const stale=await createWorker().fetch(req(),env);assert.equal(stale.status,200);assert.equal(stale.headers.get('X-Data-Status'),'stale');
+    const staleConditional=await createWorker().fetch(req({'If-None-Match':stale.headers.get('ETag')}),env);
+    assert.equal(staleConditional.status,304);
+    assert.equal(staleConditional.headers.get('X-Data-Status'),'stale');
+    assert.equal(staleConditional.headers.get('X-Data-Checked-At'),stale.headers.get('X-Data-Checked-At'));
+    assert.equal(await staleConditional.text(),'');
+    assert.equal(JSON.parse(new TextDecoder().decode((await env.VALUES_BACKUP.getWithMetadata()).value)).checked_at,good.checked_at);
     // No backup and no source: fail closed.
     assert.equal((await createWorker().fetch(req(),{API_KEY:'test-only',VALUES_BACKUP:kv()})).status,502);
     // Old backup itself is not eligible after the maximum verification age.
     mode='ok';d=stamp(clone(good),Date.now()-25*3600000);const old={API_KEY:'test-only',VALUES_BACKUP:kv()};await cron(createWorker(),old);mode='down';
     const expired=await createWorker().fetch(req(),old);assert.equal(expired.status,503);assert.equal(expired.headers.get('X-Data-Status'),'expired');
   }finally{globalThis.fetch=originalFetch;}
+});
+
+test('scheduled refresh coalesces cold readers and cron in one isolate',async()=>{
+  const d=stamp(clone(fixture)),backup=kv(),env={API_KEY:'test-only',VALUES_BACKUP:backup};
+  const w=createWorker(),originalFetch=globalThis.fetch;
+  let release,entered,calls=0;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const started=new Promise(resolve=>{entered=resolve;});
+  globalThis.fetch=async()=>{calls++;entered();await gate;return new Response(JSON.stringify(d),{headers:{ETag:'"concurrent"'}});};
+  try{
+    const scheduled=cron(w,env);
+    await started;
+    const secondCron=cron(w,env);
+    const readers=[w.fetch(req(),env),w.fetch(req(),env)];
+    release();
+    const results=await Promise.all([scheduled,secondCron,...readers]);
+    assert.equal(calls,1);
+    for(const res of results.slice(2)){assert.equal(res.status,200);assert.equal(await res.text(),JSON.stringify(d));}
+    assert.equal(new TextDecoder().decode((await backup.getWithMetadata()).value),JSON.stringify(d));
+  }finally{release();globalThis.fetch=originalFetch;}
 });
