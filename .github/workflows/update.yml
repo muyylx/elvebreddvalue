@@ -1,0 +1,38 @@
+name: Update values
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-values-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Fetch and validate Elvebredd values
+        run: python3 -B scraper.py
+      - name: Publish if changed
+        shell: bash
+        run: |
+          git add -- values.json
+          if git diff --staged --quiet; then
+            echo 'values.json is unchanged'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update Elvebredd values'
+          git push origin "HEAD:${GITHUB_REF}"
