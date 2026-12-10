@@ -32,5 +32,10 @@ jobs:
           python3 -B scraper.py --output "$candidate/values.json"
           python3 -B -c 'import sys; from pathlib import Path; p=Path(sys.argv[1]); assert p.stat().st_size <= 16*1024*1024; print("Candidate size:",p.stat().st_size)' "$candidate/values.json"
           CANDIDATE_JSON="$candidate/values.json" node --test tests/worker.test.mjs
-      - name: Discover pinned original pricing exports (read-only)
-        run: PYTHONPATH=. python3 -B tests/probe_original.py "$(mktemp -d)"
+      - name: Execute pinned original pricing functions and 100000 trades
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=$(mktemp -d)
+          PYTHONPATH=. python3 -B tests/probe_original.py "$ref"
+          node tests/verify_original.cjs "$ref"

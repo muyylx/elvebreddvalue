@@ -1,6 +1,6 @@
 import json, re, hashlib, sys
 from pathlib import Path
-from scraper import fetch, parse_catalog, verify_source, BASE_URL, CALCULATOR, RULES_MODULE, RULES_HASH
+from scraper import fetch, parse_catalog, verify_source, build_snapshot, BASE_URL, CALCULATOR, RULES_MODULE, RULES_HASH
 
 def main():
     directory = Path(sys.argv[1])
@@ -14,13 +14,14 @@ def main():
     # Diagnostics describe the export registration and function signatures only;
     # no complete third-party asset is printed or committed.
     print("Rules module byte count:", len(match[0]))
-    print("Registration:", module[:100])
-    print("Export registration tail:", module[-400:])
+    print("Pinned rules module verified")
     print("Original row fields:", sorted(cat["pets"][0]))
     print("Original sample field types:", {k: type(v).__name__ for k,v in cat["pets"][0].items()})
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "rules-module.js").write_text(module, encoding="utf-8")
     (directory / "catalogue.json").write_text(json.dumps(cat, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    candidate = build_snapshot(cat, rules, calculator)
+    (directory / "candidate.json").write_text(json.dumps(candidate, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
     calc = fetch(BASE_URL + calculator, {"application/javascript", "text/javascript"})
     print("Calculator asset SHA256:", hashlib.sha256(calc).hexdigest())
     for pattern in (rb'\(0,g\.U\)\(t,\(0,g\.I\)\(t,r\),!1\)', rb'primaryValue:c,secondaryValue:u'):
