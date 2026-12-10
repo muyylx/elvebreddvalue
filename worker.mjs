@@ -1,0 +1,174 @@
+// Versioned, read-only valuation API. No keys or account identifiers in source.
+const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.1.0"};
+const CATS = ["pets","food","accessories","gifts","eggs","strollers","vehicles","toys","stickers",CONFIG.amvgg?"houses":"other"];
+const FORMS = ["Normal","R","F","FR","N","NR","NF","NFR","M","MR","MF","MFR"];
+const PATHS = new Set(["/","/values","/v1/values","/v2/values",...(CONFIG.amvgg?[]:["/values.json"])]);
+const LIMIT = 16*1024*1024, POLL_MS=6*60*1000, CHECK_FRESH_MS=3*3600*1000, MAX_AGE_MS=24*3600*1000;
+const KEY = "last-good";
+const H = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Authorization, X-API-Key, If-None-Match","Access-Control-Expose-Headers":"ETag, X-Data-Fetched-At, X-Record-Count, X-Response-Time-Ms, X-API-Version, X-Worker-Version, X-Source-Updated-At, X-Data-Status, X-Data-Checked-At, X-Data-Updated-At, X-Data-Age-Seconds, X-Backup-Age-Seconds, X-Price-Revision, X-Metadata-Revision, X-Schema-Version, X-Formula-Version","X-API-Version":CONFIG.apiVersion,"X-Worker-Version":CONFIG.workerVersion};
+const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{...H,...headers}});
+const price=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
+const near=(a,b)=>price(a)&&price(b)&&(a===b||Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b))*1e-13);
+const decimal=(v)=>typeof v==="string"&&v.length<=128&&/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&price(Number(v));
+const equal=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;};
+function rideDisplay(value,rate){
+  let v=value*rate;
+  if(v>0&&v<0.025)return Number(v.toFixed(Math.min(6,Math.max(2,Math.ceil(-Math.log10(v))+1))));
+  return Number((Math.round(v*20)/20).toFixed(2));
+}
+function validate(d){
+  if(!d||typeof d!=="object"||!d.counts||!d.currency)return false;
+  const checked=Date.parse(d.checked_at??d.updated_at),updated=Date.parse(d.updated_at),changed=Date.parse(d.data_updated_at??d.updated_at);
+  if(![checked,updated,changed].every(Number.isFinite)||checked!==updated||changed>checked||checked>Date.now()+120000)return false;
+  const c=d.currency,r=CONFIG.amvgg?c.units_per_baseless:c.units_per_shark;
+  if(!r||!price(r.Frost)||r.Frost<=0)return false;
+  if(CONFIG.amvgg){
+    if(c.base!=="Baseless"||r.Baseless!==1||!price(r["Ride Potion"])||r["Ride Potion"]<=0||!price(c.frost_in_baseless)||c.frost_in_baseless<=0||Math.abs(c.frost_in_baseless*r.Frost-1)>1e-8)return false;
+  }else if(c.base!=="Shark"||r.Shark!==1||!price(c.frost_in_shark)||c.frost_in_shark<1||Math.abs(c.frost_in_shark*r.Frost-1)>1e-8)return false;
+  if(!Number.isSafeInteger(d.counts.total)||d.counts.total<=0||Object.keys(d.counts).length!==CATS.length+1||Object.keys(d.counts).some(k=>k!=="total"&&!CATS.includes(k)))return false;
+  const seen=new Set();let total=0,reference=null;
+  const conversion=(a,b,dec,meta)=>{
+    if(a===null||b===null)return a===null&&b===null&&(dec===undefined||dec===null);
+    if(!price(a)||!price(b))return false;
+    const expected=CONFIG.amvgg?rideDisplay(a,r["Ride Potion"]):a/c.frost_in_shark;
+    if(!near(b,expected))return false;
+    if(dec!==undefined&&(!decimal(dec)||!near(Number(dec),expected)))return false;
+    if(meta?.source_decimal!==undefined&&(!decimal(meta.source_decimal)||!near(Number(meta.source_decimal),a)))return false;
+    return true;
+  };
+  for(const k of CATS){
+    const rows=d[k],n=d.counts[k];if(!Array.isArray(rows)||!Number.isSafeInteger(n)||n<=0||rows.length!==n)return false;
+    total+=n;
+    for(const x of rows){
+      if(!x||typeof x.name!=="string"||!x.name.trim()||seen.has(x.id)||x.price_unit!==(CONFIG.amvgg?"Value":"Shark"))return false;
+      if(CONFIG.amvgg?(typeof x.id!=="string"||!x.id.trim()):(!Number.isSafeInteger(x.id)||x.id<0))return false;
+      seen.add(x.id);
+      const display=CONFIG.amvgg?x.ride_potion_value:x.frost_value;
+      if((CONFIG.amvgg||k==="pets")&&(!price(x.base_value)||!price(display)))return false;
+      if(!conversion(x.base_value,display,CONFIG.amvgg?undefined:x.frost_value_decimal,x.price_sources?.base))return false;
+      if(k==="pets"){
+        const other=CONFIG.amvgg?x.ride_potion_forms:x.frost_forms;
+        if(!x.forms||!other||Object.keys(x.forms).length!==FORMS.length||Object.keys(other).length!==FORMS.length||x.forms.Normal!==x.base_value||other.Normal!==display)return false;
+        for(const f of FORMS){
+          if(!price(x.forms[f])||!price(other[f])||!conversion(x.forms[f],other[f],CONFIG.amvgg?undefined:x.frost_forms_decimal?.[f],x.price_sources?.forms?.[f]))return false;
+          if(x.exact_forms_decimal!==undefined&&(!decimal(x.exact_forms_decimal?.[f])||!near(Number(x.exact_forms_decimal[f]),x.forms[f])))return false;
+        }
+        if(!CONFIG.amvgg&&x.frost_forms_decimal!==undefined&&Object.keys(x.frost_forms_decimal).length!==FORMS.length)return false;
+        if(!CONFIG.amvgg&&x.id===c.frost_reference_id)reference=x;
+      }
+    }
+  }
+  if(!CONFIG.amvgg&&(!reference||reference.name!=="Frost Dragon"||reference.hidden||reference.forms.FR!==c.frost_in_shark))return false;
+  return total===d.counts.total;
+}
+const hex=async(value)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(value)))),b=>b.toString(16).padStart(2,"0")).join("");
+const PRICE_FIELDS=new Set(["base_value","forms","ride_potion_value","ride_potion_forms","frost_value","frost_forms","frost_value_decimal","frost_forms_decimal","exact_forms_decimal"]);
+async function prepare(bytes,fetchedAt,upstreamEtag){
+  bytes=new Uint8Array(bytes);
+  if(bytes.byteLength>LIMIT)throw new Error("SOURCE_TOO_LARGE");
+  let d;try{d=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{throw new Error("INVALID_JSON");}
+  if(!validate(d))throw new Error("INVALID_SCHEMA");
+  const {updated_at,checked_at,data_updated_at,...semantic}=d;
+  const metadata={},prices={currency:CONFIG.amvgg?{rates:d.currency.units_per_baseless,anchor:d.currency.frost_in_baseless}:{rates:d.currency.units_per_shark,anchor:d.currency.frost_in_shark,source_decimal:d.currency.frost_price_source?.source_decimal}};
+  for(const [k,v] of Object.entries(semantic)){
+    if(k==="currency"){metadata[k]=Object.fromEntries(Object.entries(v).filter(([key])=>!["units_per_shark","units_per_baseless","frost_in_shark","frost_in_baseless"].includes(key)));continue;}
+    if(!CATS.includes(k)){metadata[k]=v;continue;}
+    metadata[k]=v.map(x=>Object.fromEntries(Object.entries(x).filter(([key])=>!PRICE_FIELDS.has(key))));
+    prices[k]=v.map(x=>({id:x.id,...Object.fromEntries(Object.entries(x).filter(([key])=>PRICE_FIELDS.has(key))),source_decimal:x.price_sources?.base?.source_decimal,form_source_decimals:x.price_sources?.forms?Object.fromEntries(Object.entries(x.price_sources.forms).filter(([,m])=>m.source_decimal!==undefined).map(([f,m])=>[f,m.source_decimal])):undefined}));
+  }
+  const [pr,mr]=await Promise.all([hex(prices),hex(metadata)]);
+  return {bytes,meta:{updated_at,checked_at:checked_at??updated_at,data_updated_at:data_updated_at??updated_at,count:d.counts.total,fetched_at:fetchedAt,upstream_etag:upstreamEtag??null,price_revision:pr,metadata_revision:mr,etag:'W/"'+pr+"-"+mr+'"',schema_version:d.schema_version??"1",formula_version:d.formula_version??"legacy",source_version:d.source?.version??null}};
+}
+function age(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.checked_at));}
+function fetchedAge(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.fetched_at));}
+function rollback(next,prev){
+  if(!prev)return false;
+  const a=Date.parse(next.meta.checked_at),b=Date.parse(prev.meta.checked_at);
+  return a<b||(a===b&&next.meta.etag!==prev.meta.etag)||
+    (Number.isSafeInteger(next.meta.source_version)&&Number.isSafeInteger(prev.meta.source_version)&&next.meta.source_version<prev.meta.source_version);
+}
+function etagMatches(header,etag){return !!header&&header.split(",").some(v=>{v=v.trim();return v==="*"||v.replace(/^W\//,"")===etag.replace(/^W\//,"");});}
+async function readSource(url,accept,prior,conditional){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),10000);
+  try{
+    const headers={Accept:accept,"Cache-Control":"no-cache","User-Agent":"valuation-worker"};
+    if(conditional&&prior?.meta.upstream_etag)headers["If-None-Match"]=prior.meta.upstream_etag;
+    const r=await fetch(url,{signal:ac.signal,redirect:"follow",cf:{cacheTtl:0,cacheEverything:false},headers});
+    if(r.status===304&&conditional&&prior?.meta.upstream_etag)return {bytes:prior.bytes,meta:{...prior.meta,fetched_at:new Date().toISOString()}};
+    if(!r.ok)throw new Error("SOURCE_HTTP_"+r.status);
+    if(Number(r.headers.get("Content-Length"))>LIMIT||!r.body)throw new Error("SOURCE_TOO_LARGE_OR_MISSING");
+    const reader=r.body.getReader(),chunks=[];let size=0;
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>LIMIT){await reader.cancel();throw new Error("SOURCE_TOO_LARGE");}chunks.push(value);}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    return await prepare(bytes,new Date().toISOString(),conditional?r.headers.get("ETag"):null);
+  }catch(e){if(ac.signal.aborted)throw new Error("SOURCE_TIMEOUT");throw e;}finally{clearTimeout(timer);}
+}
+function output(req,current,status,start){
+  const m=current.meta,headers={...H,ETag:m.etag,"X-Price-Revision":m.price_revision,"X-Metadata-Revision":m.metadata_revision,"X-Schema-Version":m.schema_version,"X-Formula-Version":m.formula_version,"X-Data-Fetched-At":m.fetched_at,"X-Source-Updated-At":m.updated_at,"X-Data-Checked-At":m.checked_at,"X-Data-Updated-At":m.data_updated_at,"X-Data-Age-Seconds":String(Math.floor(age(m)/1000)),"X-Backup-Age-Seconds":String(Math.floor(fetchedAge(m)/1000)),"X-Record-Count":String(m.count),"X-Data-Status":status,"X-Response-Time-Ms":String(Math.round(performance.now()-start))};
+  return etagMatches(req.headers.get("If-None-Match"),m.etag)?new Response(null,{status:304,headers}):new Response(current.bytes,{status:200,headers});
+}
+export function createWorker(){
+  let memo=null,readAt=0,pending=null;
+  async function stored(env,force=false){
+    if(!force&&memo&&Date.now()-readAt<30000)return memo;
+    if(env.VALUES_BACKUP){
+      try{
+        const old=await env.VALUES_BACKUP.getWithMetadata(KEY,{type:"arrayBuffer"});
+        if(old.value&&old.metadata&&Number.isFinite(Date.parse(old.metadata.fetched_at))){
+          const saved=await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag);
+          if(!rollback(saved,memo)&&(!memo||Date.parse(saved.meta.checked_at)>Date.parse(memo.meta.checked_at)||Date.parse(saved.meta.fetched_at)>=Date.parse(memo.meta.fetched_at)))memo=saved;
+        }
+      }catch(e){console.warn("Backup read failed",String(e?.message||e).slice(0,120));}
+    }
+    readAt=Date.now();return memo;
+  }
+  async function refresh(env,persist){
+    const prior=await stored(env,true);
+    let result,last;
+    for(const [url,accept,conditional] of [
+      ["https://raw.githubusercontent.com/muyylx/"+CONFIG.repo+"/main/values.json","application/json",true],
+      ["https://api.github.com/repos/muyylx/"+CONFIG.repo+"/contents/values.json?ref=main","application/vnd.github.raw+json",false]
+    ]){
+      try{const x=await readSource(url,accept,prior,conditional);if(rollback(x,prior)||rollback(x,memo))throw new Error("SOURCE_ROLLBACK");result=x;break;}
+      catch(e){last=e;}
+    }
+    if(!result)throw last??new Error("SOURCE_NETWORK_ERROR");
+    if(persist&&env.VALUES_BACKUP){
+      // Only the scheduled refresher writes the persistent snapshot.
+      await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
+    }
+    memo=result;readAt=Date.now();return result;
+  }
+  function load(env,persist=false){
+    if(persist)return refresh(env,true);
+    if(!pending)pending=refresh(env,false).finally(()=>{pending=null;});
+    return pending;
+  }
+  return {
+    async fetch(req,env){
+      const start=performance.now(),path=new URL(req.url).pathname;
+      if(!PATHS.has(path))return json({error:"Not found"},404);
+      if(req.method==="OPTIONS")return new Response(null,{status:204,headers:H});
+      if(req.method!=="GET")return json({error:"Method not allowed"},405,{Allow:"GET, OPTIONS"});
+      if(!env.API_KEY)return json({error:"API_KEY is not configured"},503);
+      const key=req.headers.get("X-API-Key")||req.headers.get("Authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+      if(!equal(key,env.API_KEY))return json({error:"Unauthorized"},401);
+      let saved=await stored(env);
+      if(saved&&age(saved.meta)<=MAX_AGE_MS&&fetchedAge(saved.meta)<=POLL_MS)
+        return output(req,saved,age(saved.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
+      let failure;
+      try{
+        const fresh=await load(env);
+        if(age(fresh.meta)<=MAX_AGE_MS)return output(req,fresh,age(fresh.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
+        failure=new Error("STALE_EXPIRED");
+      }catch(e){failure=e;}
+      saved=memo??saved;
+      if(saved&&age(saved.meta)<=MAX_AGE_MS)return output(req,saved,"stale",start);
+      const code=String(failure?.message||"SOURCE_NETWORK_ERROR");
+      const safe=/^(SOURCE_HTTP_\d{3}|SOURCE_TIMEOUT|SOURCE_TOO_LARGE|SOURCE_TOO_LARGE_OR_MISSING|INVALID_JSON|INVALID_SCHEMA|SOURCE_ROLLBACK|STALE_EXPIRED)$/.test(code)?code:"SOURCE_NETWORK_ERROR";
+      return json({error:"Price source unavailable",code:safe},safe==="SOURCE_TIMEOUT"?504:safe==="STALE_EXPIRED"?503:502);
+    },
+    async scheduled(event,env,ctx){ctx.waitUntil(load(env,true));}
+  };
+}
+export default createWorker();
