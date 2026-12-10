@@ -20,10 +20,26 @@
 
 ## Обновление
 
-GitHub Actions проверяет каталог каждый час на 17-й минуте UTC. Ручной запуск доступен через **Actions → Update values → Run workflow**. Новый коммит создаётся при изменении данных. При ошибке загрузки, изменении правил калькулятора или пропаже прежних цен сохраняется последняя успешная выгрузка.
+GitHub Actions проверяет каталог каждый час на 17-й минуте UTC. Ручной запуск доступен через **Actions → Update values → Run workflow**. Новый коммит создаётся после каждой успешной проверки, даже если цены не изменились. При ошибке загрузки, изменении правил калькулятора или пропаже прежних цен сохраняется последняя успешная выгрузка.
 
 Для локального запуска используйте Python 3.10 или новее.
 
 ```bash
 python3 scraper.py --output values.json
 ```
+
+## Valuation and matching integrity
+
+`checked_at` and the backward-compatible `updated_at` identify the last successful verified collection. `data_updated_at` tracks the last change to exported data. The new `price_sources` object identifies the actual source field selected for each price and distinguishes source, fallback and missing values. It deliberately preserves the existing fallback order until an independent live calculator check proves it wrong. Source float literals and existing Frost fields are unchanged: no arbitrary decimal rounding is applied. Use `valuation.trade_totals` for decimal summation in Shark followed by conversion to Frost; UI-specific rounding remains unverified.
+
+Matching is by category and stable ID. `matchable` excludes hidden records and placeholder names, `match_candidate_ids` lists visible IDs sharing a normalized name in the same category, and `match_ambiguous` requires explicit resolution. `price_available` distinguishes zero from missing prices. Do not infer cross-source aliases from similar strings (including potion names). All original rows and price fields remain available.
+
+After confirming a genuine deletion, run `python3 scraper.py --allow-removal CATEGORY:ID` with each reviewed ID. The default scheduled run remains fail-closed. Run offline checks using `python3 -B -m unittest discover -s tests`. Every export additionally checks IDs, source fields, provenance, conversion and compatibility with the existing API. This is a raw-catalogue consistency check, not a live website oracle.
+
+## Additional safeguards
+
+Strict decoding rejects duplicate keys and non-standard JSON numeric constants. A final independent schema validator checks category counts, global ID uniqueness, price types, missing-price pairs, all pet forms, Normal/base consistency and the Frost reference. The selected Frost source field is recorded; the current source fallback order is retained and its output must equal exported Frost Dragon FR. A future onlyRegular pet fails closed rather than fabricating unsupported form prices or publishing a snapshot rejected by the current Worker. This compatibility stop requires a coordinated API/client update when an actual such record appears.
+
+Fivefold price moves, transitions between zero and nonzero, and Frost rate changes trigger a second source collection. A matching second collection permits genuine changes of any magnitude; disagreement prevents publication until a later run. This is an operational anomaly heuristic, not a proof of market accuracy. The original JavaScript's current display/profit rules are not independently executed here; existing hash/marker safeguards remain. Source prices and nulls are untouched.
+
+Exact decimal Frost text is supplemental; legacy numeric fields deliberately retain the original Number division semantics and source literals. Loose punctuation-insensitive keys are candidate hints only, never automatic aliases; identity and price availability are separate. A SHA-256 fingerprint of the raw catalogue detects same-key/version conflicts and requires an independent second collection before acceptance (a stable real change is not permanently blocked). Mass shifts (10% price movement, at least 10% of comparable IDs and minimum 20 IDs) trigger confirmation. The timestamp validator rejects inconsistent order, rollback and future dates beyond five minutes. PR CI now also runs full live collection in a temporary directory. Null pet forms and onlyRegular still require a coordinated versioned API/client migration; they cannot safely be sent to the existing Worker schema.

@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Test safety checks
+        run: python3 -B -m unittest discover -s tests
       - name: Fetch and validate Elvebredd values
         run: python3 -B scraper.py
       - name: Publish if changed
