@@ -104,7 +104,7 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     for payload in records.values():
         if not payload.startswith("[") or '"catalog":' not in payload:
             continue
-        model = strict_loads(payload)
+        model = strict_loads(payload, preserve_literals=True)
         if len(model) == 4 and isinstance(model[1], str) and model[1].startswith("$L"):
             props = model[3]
             if isinstance(props, dict) and isinstance(props.get("catalog"), dict):
@@ -153,7 +153,7 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
 def number(value: object) -> int | float | None:
     if value is None:
         return None
-    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
         raise ValueError(f"Invalid source price: {value!r}")
     return value
 
@@ -162,7 +162,12 @@ def shark_price_source(row: dict, field: str):
     for key in (field, "rvalue", "value"):
         value = number(row.get(key))
         if value is not None:
-            return value, {"field": key, "status": "source" if key == field else "fallback"}
+            meta = {"field": key, "status": "source" if key == field else "fallback"}
+            if hasattr(value, "literal"):
+                from decimal import Decimal
+                if Decimal(value.literal) != Decimal(str(value)):
+                    meta["source_decimal"] = value.literal
+            return value, meta
     return None, {"field": None, "status": "missing"}
 
 
@@ -243,6 +248,8 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     counts = {category: len(items) for category, items in result.items()}
     checked_at = datetime.now(timezone.utc).isoformat()
     snapshot = {
+        "schema_version": "2.1",
+        "formula_version": "elvebredd-" + RULES_HASH,
         "updated_at": checked_at,
         "checked_at": checked_at,
         "data_updated_at": checked_at,
@@ -316,7 +323,7 @@ def publish(output: Path, snapshot: dict, approved_removals=()) -> bool:
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as stream:
             temporary = Path(stream.name)
-            json.dump(snapshot, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            json.dump(snapshot, stream, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
@@ -351,12 +358,16 @@ def main() -> int:
             again, again_scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
             again_rules, again_calculator = verify_source(again_scripts)
             confirmed = build_snapshot(again, again_rules, again_calculator)
-            if (price_map(snapshot, CATEGORIES.values()) != price_map(confirmed, CATEGORIES.values())
-                    or snapshot["currency"] != confirmed["currency"]
+            before = price_map(snapshot, CATEGORIES.values())
+            final_flags = anomalies(previous, confirmed, CATEGORIES.values())
+            final_conflict = snapshot_conflict(previous, confirmed, CATEGORIES.values())
+            if (snapshot["currency"] != confirmed["currency"]
                     or snapshot["source"]["version"] != confirmed["source"]["version"]
                     or snapshot["source"]["key"] != confirmed["source"]["key"]
-                    or snapshot["source"]["catalogue_sha256"] != confirmed["source"]["catalogue_sha256"]):
-                raise ValueError("Source changed during confirmation; retry next scheduled run")
+                    or any(before.get(key) != value for key, value in final_flags.items())
+                    or (final_conflict and snapshot["source"]["catalogue_sha256"] != confirmed["source"]["catalogue_sha256"])):
+                raise ValueError("Unconfirmed anomalies or same-version conflict; retry next scheduled run")
+            snapshot = confirmed
             print("Unusual prices confirmed by repeated collection")
         if publish(args.output, snapshot, args.allow_removal):
             print(f"Published {snapshot['counts']['total']} items to {args.output}")

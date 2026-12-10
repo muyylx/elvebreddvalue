@@ -23,7 +23,9 @@ def annotate_matching(groups):
         loose_groups = {}
         for item in rows:
             key = match_name(item["name"])
-            eligible = not item["hidden"] and bool(key) and key not in {"nan", "none"}
+            technical = item["id"] in {2660, 2661, 3408, 3409} and key in {"add", "big add", "add small", "add big"}
+            item["technical_placeholder"] = technical
+            eligible = not item["hidden"] and bool(key) and key not in {"nan", "none"} and not technical
             loose = loose_match_name(item["name"])
             item["match_name"] = key
             item["loose_match_name"] = loose
@@ -49,7 +51,7 @@ def annotate_matching(groups):
 def decimal_price(value):
     if value is None or isinstance(value, bool) or not isinstance(value, (int, float, Decimal)):
         raise ValueError("Missing or invalid price")
-    result = Decimal(str(value))
+    result = Decimal(getattr(value, "literal", str(value)))
     if not result.is_finite() or result < 0:
         raise ValueError("Invalid price")
     return result

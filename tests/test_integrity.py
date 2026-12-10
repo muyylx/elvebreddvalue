@@ -139,3 +139,36 @@ class ExtendedIntegrityTests(unittest.TestCase):
             validate_times(data, {"updated_at": "2026-01-03T00:00:00+00:00"})
         with self.assertRaises(ValueError):
             validate_times({key: "2099-01-01T00:00:00+00:00" for key in data})
+
+class LiteralAndCategoryTests(unittest.TestCase):
+    def test_source_lexeme_and_decimal_verification(self):
+        from integrity import strict_loads, validate_decimal_conversion
+        from valuation import frost_decimal
+        row = strict_loads('{"x":0.1234567890123456789}', preserve_literals=True)
+        value, meta = shark_price_source(row, "x")
+        self.assertEqual(meta["source_decimal"], "0.1234567890123456789")
+        self.assertEqual(frost_decimal(value, 1), "0.1234567890123456789")
+        validate_decimal_conversion(value, "0.1234567890123456789", 1, meta)
+        with self.assertRaises(ValueError):
+            validate_decimal_conversion(value, "0.12", 1, meta)
+
+    def test_technical_placeholder_is_not_trade_item(self):
+        rows = [{"id": 2660, "name": "Add", "hidden": False, "base_value": 0}]
+        annotate_matching({"other": rows})
+        self.assertFalse(rows[0]["identifiable"])
+        self.assertTrue(rows[0]["technical_placeholder"])
+
+    def test_category_cluster(self):
+        from integrity import anomalies
+        old = {"food": [{"id": i, "base_value": 1} for i in range(10)],
+               "pets": [{"id": i+100, "base_value": 1} for i in range(100)]}
+        new = {**old, "food": [{"id": i, "base_value": 1.2 if i < 3 else 1} for i in range(10)]}
+        self.assertEqual(len(anomalies(old, new, ["food", "pets"])), 3)
+
+    def test_120_seconds_clock_skew(self):
+        from datetime import datetime, timezone, timedelta
+        from integrity import validate_times
+        now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        stamp = (now + timedelta(seconds=121)).isoformat()
+        with self.assertRaises(ValueError):
+            validate_times({key: stamp for key in ("updated_at", "checked_at", "data_updated_at")}, now=now)
