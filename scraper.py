@@ -17,6 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from valuation import annotate_matching, verify_export
+from integrity import strict_loads, strict_decoder, validate_snapshot, anomalies, price_map
 
 BASE_URL = "https://elvebredd.com"
 CALCULATOR = BASE_URL + "/adopt-me-calculator"
@@ -41,7 +42,7 @@ FORMS = (
     ("M", "mvalue", "nopotion"), ("MR", "mvalue", "ride"),
     ("MF", "mvalue", "fly"), ("MFR", "mvalue", "fly&ride"),
 )
-DECODER = json.JSONDecoder()
+DECODER = strict_decoder()
 FLIGHT_PUSH = "self.__next_f.push("
 ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za-z0-9-]+)?")
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
@@ -103,7 +104,7 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     for payload in records.values():
         if not payload.startswith("[") or '"catalog":' not in payload:
             continue
-        model = json.loads(payload)
+        model = strict_loads(payload)
         if len(model) == 4 and isinstance(model[1], str) and model[1].startswith("$L"):
             props = model[3]
             if isinstance(props, dict) and isinstance(props.get("catalog"), dict):
@@ -115,7 +116,7 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     definition = records.get(component, "")
     if not definition.startswith("I"):
         raise ValueError("Calculator script list was not found")
-    imported = json.loads(definition[1:])
+    imported = strict_loads(definition[1:])
     if not isinstance(imported, list) or len(imported) < 2 or not isinstance(imported[1], list):
         raise ValueError("Malformed calculator script list")
     dependencies = imported[1]
@@ -125,7 +126,7 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
             raise ValueError("Malformed calculator script reference")
         literal = records.get(reference.removeprefix("$"), "")
         if literal.startswith('"'):
-            path = json.loads(literal)
+            path = strict_loads(literal)
             if ASSET_PATH.fullmatch(path):
                 scripts.append(path)
     if not scripts:
@@ -198,10 +199,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     if len(dragons) != 1:
         raise ValueError("Expected exactly one Frost Dragon for the Frost exchange rate")
     dragon = dragons[0]
-    frost_in_shark = next(
-        (dragon[field] for field in ("rvalue - fly&ride", "rvalue", "value") if dragon.get(field) is not None),
-        None,
-    )
+    frost_in_shark, frost_provenance = shark_price_source(dragon, "rvalue - fly&ride")
     if number(frost_in_shark) is None or frost_in_shark < 1:
         raise ValueError("Missing or invalid Frost exchange rate")
 
@@ -224,7 +222,9 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
                 "frost_value": base / frost_in_shark if base is not None else None,
                 "price_sources": {"base": provenance},
             }
-            if category == "pets" and not row.get("onlyRegular"):
+            if category == "pets" and row.get("onlyRegular"):
+                raise ValueError(f"Pet ID {row['id']} has onlyRegular=true; current API requires 12 numeric forms. No forms fabricated.")
+            if category == "pets":
                 extracted = {form: shark_price_source(row, f"{tier} - {potion}") for form, tier, potion in FORMS}
                 forms = {form: pair[0] for form, pair in extracted.items()}
                 item["price_sources"]["forms"] = {form: pair[1] for form, pair in extracted.items()}
@@ -258,6 +258,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
             "units_per_shark": {"Shark": 1, "Frost": 1 / frost_in_shark},
             "frost_in_shark": frost_in_shark,
             "frost_reference_id": dragon["id"],
+            "frost_price_source": frost_provenance,
         },
         "source": {
             "catalogue": CALCULATOR,
@@ -270,6 +271,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
 
 
     verify_export(catalogue, snapshot, CATEGORIES.values(), FORMS)
+    validate_snapshot(snapshot, CATEGORIES.values(), [form for form, _, _ in FORMS])
     return snapshot
 
 
@@ -294,7 +296,7 @@ def validate_update(previous: dict, current: dict, approved_removals=()) -> None
 
 def publish(output: Path, snapshot: dict, approved_removals=()) -> bool:
     if output.exists():
-        previous = json.loads(output.read_bytes())
+        previous = strict_loads(output.read_bytes())
         if not isinstance(previous, dict):
             raise ValueError("The previous snapshot is not a JSON object")
         validate_update(previous, snapshot, approved_removals)
@@ -302,6 +304,7 @@ def publish(output: Path, snapshot: dict, approved_removals=()) -> bool:
         if all(previous.get(key) == snapshot[key] for key in data_keys):
             snapshot["data_updated_at"] = previous.get("data_updated_at", previous["updated_at"])
             print("Prices unchanged; successful check timestamp refreshed")
+    validate_snapshot(snapshot, CATEGORIES.values(), [form for form, _, _ in FORMS])
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as stream:
@@ -330,6 +333,21 @@ def main() -> int:
         catalogue, scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
         rules_asset, calculator_asset = verify_source(scripts)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
+        previous = strict_loads(args.output.read_bytes()) if args.output.exists() else {}
+        flagged = anomalies(previous, snapshot, CATEGORIES.values())
+        old_rate = previous.get("currency", {}).get("frost_in_shark")
+        new_rate = snapshot["currency"]["frost_in_shark"]
+        rate_changed = old_rate is not None and old_rate != new_rate
+        if flagged or rate_changed:
+            print(f"Confirming {len(flagged)} unusual price changes and Frost rate changes with a second fetch")
+            again, again_scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
+            again_rules, again_calculator = verify_source(again_scripts)
+            confirmed = build_snapshot(again, again_rules, again_calculator)
+            if (price_map(snapshot, CATEGORIES.values()) != price_map(confirmed, CATEGORIES.values())
+                    or snapshot["currency"] != confirmed["currency"]
+                    or snapshot["source"]["version"] != confirmed["source"]["version"]):
+                raise ValueError("Source changed during confirmation; retry next scheduled run")
+            print("Unusual prices confirmed by repeated collection")
         if publish(args.output, snapshot, args.allow_removal):
             print(f"Published {snapshot['counts']['total']} items to {args.output}")
         else:

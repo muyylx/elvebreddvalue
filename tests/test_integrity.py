@@ -60,3 +60,36 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_update(previous, current)
         validate_update(previous, current, ["food:1"])
+
+class PublicationGuardTests(unittest.TestCase):
+    def test_strict_json(self):
+        from integrity import strict_loads
+        for raw in ('{"x":1,"x":1}', '{"x":{"y":1,"y":2}}', '{"x":Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                strict_loads(raw)
+
+    def test_anomaly_detection(self):
+        from integrity import anomalies
+        old = {"food": [{"id": 1, "base_value": 1}]}
+        for value, expected in ((5, True), (2, False), (0, True), (None, False)):
+            new = {"food": [{"id": 1, "base_value": value}]}
+            self.assertEqual(bool(anomalies(old, new, ["food"])), expected)
+
+    def test_frost_reference_and_schema(self):
+        from copy import deepcopy
+        from integrity import validate_snapshot
+        now = "2026-01-01T00:00:00+00:00"
+        forms = {"Normal": 300, "FR": 327}
+        row = {"id": 170, "name": "Frost Dragon", "hidden": False, "price_unit": "Shark",
+               "base_value": 300, "frost_value": 300/327,
+               "forms": forms, "frost_forms": {key: value/327 for key, value in forms.items()}}
+        snapshot = {"updated_at": now, "checked_at": now, "data_updated_at": now,
+                    "counts": {"pets": 1, "total": 1}, "pets": [row],
+                    "currency": {"base": "Shark", "units_per_shark": {"Shark": 1, "Frost": 1/327},
+                                 "frost_in_shark": 327, "frost_reference_id": 170}}
+        self.assertTrue(validate_snapshot(snapshot, ["pets"], ["Normal", "FR"]))
+        for field, value in (("base_value", 1), ("price_unit", "Frost"), ("forms", {"Normal": 300})):
+            invalid = deepcopy(snapshot)
+            invalid["pets"][0][field] = value
+            with self.assertRaises(ValueError):
+                validate_snapshot(invalid, ["pets"], ["Normal", "FR"])
