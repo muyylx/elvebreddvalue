@@ -46,6 +46,38 @@ const evidence=referenceDir?{
   item_artifact:'verified-items-'+(process.env.GITHUB_RUN_ID??'local')
 }:null;
 if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.fallback.pets+item.fallback.other,provenance.fallback);assert.equal(trade.trades,100000);}
+
+ // Currency publication is fail-closed: schema, source oracle and conversion contract.
+ assert.equal(data.schema_version,'2.1','Unsupported catalog schema');
+ assert.ok(typeof data.formula_version==='string' && data.formula_version.length>0);
+ for(const key of ['updated_at','checked_at','data_updated_at']){
+   assert.ok(typeof data[key]==='string' && Number.isFinite(Date.parse(data[key])),key+' invalid');
+   assert.ok(Date.parse(data[key])<=Date.now()+120000,key+' in future');
+ }
+ assert.equal(data.updated_at,data.checked_at);
+ assert.ok(Date.parse(data.data_updated_at)<=Date.parse(data.checked_at));
+ assert.ok(referenceDir && evidence,'Current source evidence required');
+ assert.equal(data.currency.base,'Shark');
+ assert.deepEqual(Object.keys(data.currency.units_per_shark).sort(),['Frost','Shark']);
+ assert.equal(data.currency.units_per_shark.Shark,1);
+ assert.equal(data.currency.frost_in_shark,item.anchor,'Source anchor oracle mismatch');
+ assert.equal(data.currency.units_per_shark.Frost,1/item.anchor,'Source Frost rate mismatch');
+ assert.equal(data.calculation.frost_total,'sum_shark_then_divide_by_frost_in_shark');
+ assert.equal(trade.rawSumMismatch,0);
+ assert.equal(trade.rawFrostMismatch,0);
+ // A code-triggered migration may update currency metadata but must not change
+ // existing pet base prices, forms, demand, status or any other non-conversion fields.
+ // Scheduled/manual catalog refreshes keep the existing source-price update policy.
+ if(process.env.GITHUB_EVENT_NAME==='push'){
+   const previous=JSON.parse(readFileSync(new URL('../values.json',import.meta.url),'utf8'));
+   const sourcePets=rows=>rows.map(row=>{
+     const copy={...row};
+     for(const key of ['frost_value','frost_forms','frost_value_decimal','frost_forms_decimal'])delete copy[key];
+     return copy;
+   }).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+   assert.deepEqual(sourcePets(data.pets),sourcePets(previous.pets),'Currency migration would change protected pet data; publication refused');
+ }
+ 
 const originalFetch=globalThis.fetch;
 let upstreamRequests=0;
 try{
@@ -56,6 +88,9 @@ try{
   assert.equal(res.status,200);
   const body=Buffer.from(await res.arrayBuffer());
   assert.equal(sha256(body),sha256(bytes),'Worker did not return exact verified file bytes');
+  assert.equal(res.headers.get('X-Schema-Version'),data.schema_version,'Worker schema mismatch');
+  assert.equal(res.headers.get('X-Formula-Version'),data.formula_version,'Worker formula mismatch');
+  for(const header of ['X-Price-Revision','X-Metadata-Revision'])assert.match(res.headers.get(header)??'',/^[a-f0-9]{64}$/i,header);
   const tag=res.headers.get('ETag');
   assert.ok(tag);
   const conditional=await worker.fetch(new Request(req,{headers:{'X-API-Key':env.API_KEY,'If-None-Match':tag}}),env);
@@ -68,6 +103,7 @@ try{
     etag:tag,schema_version:res.headers.get('X-Schema-Version'),formula_version:res.headers.get('X-Formula-Version'),
     api_version:res.headers.get('X-API-Version'),worker_version:res.headers.get('X-Worker-Version'),
     item_verification:item,trade_verification:trade,worker_body_sha256:sha256(body),provenance,
+    currency_verification:{status:'passed',schema:'2.1',exact_source_rates:true,exact_candidate_worker_bytes:true,conversion_scope:'source_oracle_and_documented_aggregation',live_ui_parity:'not_verified'},
     verification_coverage:{individual_prices:'passed',trade_components:'passed',
       component_trades:trade.trades,original_ui_aggregation:'not_verified',
       worker_mock_origin:'passed',worker_live_authenticated:'not_run',original_ui_profit_wfl:'not_verified'},
