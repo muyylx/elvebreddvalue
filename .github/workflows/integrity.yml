@@ -18,3 +18,11 @@ jobs:
           python-version: '3.12'
       - run: python3 -B -m unittest discover -s tests
       - run: python3 -m compileall -q .
+      - name: Generate complete candidate from live source
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate=$(mktemp -d)
+          cp values.json "$candidate/values.json"
+          python3 -B scraper.py --output "$candidate/values.json"
+          python3 -B -c 'import sys; from pathlib import Path; p=Path(sys.argv[1]); assert p.stat().st_size <= 16*1024*1024; print("Candidate size:",p.stat().st_size)' "$candidate/values.json"

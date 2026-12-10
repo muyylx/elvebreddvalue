@@ -93,3 +93,49 @@ class PublicationGuardTests(unittest.TestCase):
             invalid["pets"][0][field] = value
             with self.assertRaises(ValueError):
                 validate_snapshot(invalid, ["pets"], ["Normal", "FR"])
+
+class ExtendedIntegrityTests(unittest.TestCase):
+    def test_punctuation_candidates_and_availability(self):
+        rows = [
+            {"id": 1, "name": "Ride-A-Pet", "hidden": False, "base_value": None},
+            {"id": 2, "name": "Ride a Pet", "hidden": False, "base_value": 2},
+        ]
+        annotate_matching({"food": rows})
+        self.assertTrue(rows[0]["identifiable"])
+        self.assertFalse(rows[0]["valuable"])
+        self.assertTrue(rows[0]["loose_match_ambiguous"])
+        self.assertEqual(rows[0]["loose_match_candidate_ids"], [1, 2])
+        self.assertFalse(rows[0]["match_ambiguous"])
+
+    def test_decimal_frost(self):
+        from valuation import frost_decimal
+        self.assertIsNone(frost_decimal(None, 327))
+        self.assertEqual(Decimal(frost_decimal(327, 327)), Decimal(1))
+        self.assertEqual(Decimal(frost_decimal(0.9, 3)), Decimal("0.3"))
+
+    def test_mass_shift(self):
+        from integrity import anomalies
+        old = {"food": [{"id": i, "base_value": 1} for i in range(30)]}
+        new = {"food": [{"id": i, "base_value": 1.2} for i in range(30)]}
+        self.assertEqual(len(anomalies(old, new, ["food"])), 30)
+
+    def test_same_key_conflict(self):
+        from integrity import snapshot_conflict, catalogue_fingerprint
+        src = {"version": 1, "key": "x", "catalogue_sha256": "old"}
+        old = {"source": src, "food": [{"id": 1, "base_value": 1}]}
+        new = {"source": {**src, "catalogue_sha256": "new"}, "food": [{"id": 1, "base_value": 2}]}
+        self.assertTrue(snapshot_conflict(old, new, ["food"]))
+        self.assertFalse(snapshot_conflict(old, old, ["food"]))
+        self.assertFalse(snapshot_conflict(old, {**new, "source": {**src, "key": "y"}}, ["food"]))
+        self.assertEqual(catalogue_fingerprint({"pets": [{"id": 2}, {"id": 1}]}),
+                         catalogue_fingerprint({"pets": [{"id": 1}, {"id": 2}]}))
+
+    def test_time_consistency(self):
+        from integrity import validate_times
+        stamp = "2026-01-02T00:00:00+00:00"
+        data = {"updated_at": stamp, "checked_at": stamp, "data_updated_at": stamp}
+        self.assertTrue(validate_times(data))
+        with self.assertRaises(ValueError):
+            validate_times(data, {"updated_at": "2026-01-03T00:00:00+00:00"})
+        with self.assertRaises(ValueError):
+            validate_times({key: "2099-01-01T00:00:00+00:00" for key in data})

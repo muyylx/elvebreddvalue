@@ -12,21 +12,38 @@ def match_name(name):
     return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
 
 
+def loose_match_name(name):
+    # Candidate discovery only: punctuation and spacing must never merge IDs.
+    return "".join(ch for ch in match_name(name) if ch.isalnum())
+
+
 def annotate_matching(groups):
     for rows in groups.values():
         groups_by_name = {}
+        loose_groups = {}
         for item in rows:
             key = match_name(item["name"])
             eligible = not item["hidden"] and bool(key) and key not in {"nan", "none"}
+            loose = loose_match_name(item["name"])
             item["match_name"] = key
+            item["loose_match_name"] = loose
+            item["identifiable"] = eligible
             item["matchable"] = eligible
             item["price_available"] = item["base_value"] is not None
+            item["valuable"] = eligible and item["price_available"]
             if eligible:
                 groups_by_name.setdefault(key, []).append(item["id"])
+                if loose:
+                    loose_groups.setdefault(loose, []).append(item["id"])
         for item in rows:
             candidates = groups_by_name.get(item["match_name"], []) if item["matchable"] else []
             item["match_candidate_ids"] = candidates
             item["match_ambiguous"] = len(candidates) > 1
+            loose_candidates = loose_groups.get(item["loose_match_name"], []) if item["identifiable"] else []
+            item["loose_match_candidate_ids"] = loose_candidates
+            item["loose_match_ambiguous"] = len(loose_candidates) > 1
+            if "forms" in item:
+                item["form_price_available"] = {key: value is not None for key, value in item["forms"].items()}
 
 
 def decimal_price(value):
@@ -36,6 +53,13 @@ def decimal_price(value):
     if not result.is_finite() or result < 0:
         raise ValueError("Invalid price")
     return result
+
+
+def frost_decimal(value, frost_in_shark):
+    """Supplementary decimal text; legacy numeric Frost still mirrors JS division."""
+    if value is None:
+        return None
+    return str(trade_totals([value], frost_in_shark)[1])
 
 
 def trade_totals(prices, frost_in_shark):

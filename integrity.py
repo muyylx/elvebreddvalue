@@ -1,7 +1,8 @@
 """Strict JSON, Worker schema compatibility and anomaly confirmation."""
 import json
 import math
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+from hashlib import sha256
 
 def unique_pairs(pairs):
     result = {}
@@ -33,8 +34,7 @@ def validate_snapshot(data, categories, forms):
     require(set(counts) == set(categories) | {"total"}, "Category count keys")
     require(all(type(n) is int and n > 0 for n in counts.values()), "Invalid counts")
     require(counts["total"] == sum(counts[k] for k in categories), "Total mismatch")
-    for key in ("updated_at", "checked_at", "data_updated_at"):
-        require(datetime.fromisoformat(data[key]).tzinfo is not None, f"Invalid {key}")
+    validate_times(data)
     currency = data["currency"]
     rates = currency["units_per_shark"]
     rate = currency["frost_in_shark"]
@@ -75,7 +75,55 @@ def price_map(data, categories):
                 out[(cat, x["id"], form)] = v
     return out
 
+def catalogue_fingerprint(catalogue):
+    # Stable against item ordering but detects changes in raw source fields.
+    stable = {**catalogue, "pets": sorted(catalogue["pets"], key=lambda row: row["id"])}
+    return sha256(json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                             allow_nan=False).encode("utf-8")).hexdigest()
+
+def snapshot_conflict(previous, current, categories):
+    before, after = previous.get("source", {}), current.get("source", {})
+    if not before or any(before.get(k) != after.get(k) for k in ("version", "key")):
+        return False
+    old_hash, new_hash = before.get("catalogue_sha256"), after.get("catalogue_sha256")
+    return ((old_hash is not None and old_hash != new_hash)
+            or price_map(previous, categories) != price_map(current, categories))
+
+def validate_times(data, previous=None, now=None):
+    now = now or datetime.now(timezone.utc)
+    def parse(value):
+        dt = datetime.fromisoformat(value)
+        require(dt.tzinfo is not None, "Timestamp lacks timezone")
+        require(dt <= now + timedelta(minutes=5), "Future timestamp")
+        return dt
+    checked = parse(data["checked_at"])
+    require(parse(data["updated_at"]) == checked, "updated_at / checked_at mismatch")
+    updated = parse(data["data_updated_at"])
+    require(updated <= checked, "Data timestamp after verification")
+    if previous and previous.get("updated_at"):
+        last = parse(previous.get("checked_at", previous["updated_at"]))
+        last_data = parse(previous.get("data_updated_at", previous["updated_at"]))
+        require(last_data <= last, "Previous timestamps inconsistent")
+        require(checked >= last and updated >= last_data, "Timestamp rollback")
+    return True
+
 def anomalies(old, new, categories):
     a, b = price_map(old, categories), price_map(new, categories)
-    return {k: v for k, v in b.items() if k in a and price(a[k]) and price(v)
-            and a[k] != v and (min(a[k], v) == 0 or max(a[k], v) >= 5 * min(a[k], v))}
+    flagged = {}
+    comparable = [k for k in b if k in a and price(a[k]) and price(b[k])]
+    up, down = [], []
+    for k in comparable:
+        x, y = a[k], b[k]
+        if x == y:
+            continue
+        if min(x, y) == 0 or max(x, y) >= 5 * min(x, y):
+            flagged[k] = y
+        if x > 0 and y >= 1.1 * x:
+            up.append(k)
+        elif x > 0 and y <= 0.9 * x:
+            down.append(k)
+    threshold = max(20, math.ceil(len({k[:2] for k in comparable}) * 0.10))
+    for group in (up, down):
+        if len({k[:2] for k in group}) >= threshold:
+            flagged.update({k: b[k] for k in group})
+    return flagged
