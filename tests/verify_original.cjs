@@ -8,26 +8,26 @@ assert.ok(dir, 'reference directory required');
 const src = fs.readFileSync(path.join(dir,'rules-module.js'),'utf8');
 assert.equal(crypto.createHash('sha256').update(src).digest('hex'),'6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043');
 assert.ok(src.startsWith('50776,196063,e=>'));
-const exports = Object.create(null);
+const original = Object.create(null);
 const context = vm.createContext({register:(a,id)=>{
   assert.ok(id===50776 || id===196063);
   assert.ok(Array.isArray(a));
-  for(let i=0;i<a.length;i+=3){assert.equal(a[i+1],0);exports[a[i]]=a[i+2];}
+  for(let i=0;i<a.length;i+=3){assert.equal(a[i+1],0);original[a[i]]=a[i+2];}
 }});
 vm.runInContext('('+src.slice(src.indexOf('e=>'))+')({s:register})',context,{timeout:1000});
-assert.equal(typeof exports.U,'function');assert.equal(typeof exports.I,'function');assert.equal(typeof exports.O,'function');
+assert.equal(typeof original.U,'function');assert.equal(typeof original.I,'function');assert.equal(typeof original.O,'function');
 const catalogue=JSON.parse(fs.readFileSync(path.join(dir,'catalogue.json'),'utf8'));
 const data=JSON.parse(fs.readFileSync(path.join(dir,'candidate.json'),'utf8'));
 const map=new Map(catalogue.pets.map(x=>[x.id,x]));
 const forms=['Normal','R','F','FR','N','NR','NF','NFR','M','MR','MF','MFR'];
 const flags=f=>({ride:f.includes('R')&&f!=='Normal',fly:f.includes('F'),neon:f.startsWith('N')&&f!=='Normal',mega:f.startsWith('M'),default:!(/^[NM]/.test(f)&&f!=='Normal')});
 const dragon=map.get(data.currency.frost_reference_id);
-const anchor=exports.O(dragon);
+const anchor=original.O(dragon);
 assert.equal(anchor,data.currency.frost_in_shark,'Original Frost reference');
 let checks=0, unknown=0, mismatch=0, cases=[], sourceUnknownZero=0;
 const pool=[];
 function check(item,row,form,base,converted){
-  const expected=exports.U(row,exports.I(row,flags(form)),false);
+  const expected=original.U(row,original.I(row,flags(form)),false);
   checks++;
   if(base===null){
     unknown++;
