@@ -3,6 +3,7 @@ import json
 import math
 from datetime import datetime, timezone, timedelta
 from hashlib import sha256
+from decimal import Decimal, localcontext
 
 def unique_pairs(pairs):
     result = {}
@@ -15,18 +16,43 @@ def unique_pairs(pairs):
 def reject_constant(value):
     raise ValueError(f"Invalid JSON constant: {value}")
 
-def strict_loads(data):
-    return json.loads(data, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+class SourceFloat(float):
+    """Keep the original JSON number lexeme alongside legacy binary64."""
+    def __new__(cls, literal):
+        result = super().__new__(cls, literal)
+        result.literal = literal
+        return result
+
+def strict_loads(data, preserve_literals=False):
+    return json.loads(data, object_pairs_hook=unique_pairs, parse_constant=reject_constant,
+                      parse_float=SourceFloat if preserve_literals else float)
 
 def strict_decoder():
     return json.JSONDecoder(object_pairs_hook=unique_pairs, parse_constant=reject_constant)
 
 def price(value):
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    return (type(value) is int or isinstance(value, float)) and math.isfinite(value) and value >= 0
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+def exact_decimal(value, meta=None):
+    literal = (meta or {}).get("source_decimal", getattr(value, "literal", str(value)))
+    require(isinstance(literal, str) and len(literal) <= 128, "Invalid decimal source literal")
+    result = Decimal(literal)
+    require(result.is_finite() and result >= 0 and float(result) == value, "Source decimal mismatch")
+    return result
+
+def validate_decimal_conversion(base, converted, rate, meta=None, rate_meta=None):
+    if base is None:
+        require(converted is None, "Missing price has decimal conversion")
+        return
+    require(isinstance(converted, str) and len(converted) <= 128, "Invalid decimal conversion")
+    with localcontext() as ctx:
+        ctx.prec = 50
+        require(Decimal(converted) == exact_decimal(base, meta) / exact_decimal(rate, rate_meta),
+                "Decimal conversion mismatch")
 
 def validate_snapshot(data, categories, forms):
     require(isinstance(data, dict), "Invalid snapshot root")
@@ -55,12 +81,19 @@ def validate_snapshot(data, categories, forms):
             base, frost = x["base_value"], x["frost_value"]
             require((base is None and frost is None and cat != "pets") or
                     (price(base) and price(frost) and frost == base / rate), "Invalid base/Frost pair")
+            if "frost_value_decimal" in x:
+                validate_decimal_conversion(base, x["frost_value_decimal"], rate,
+                                            x.get("price_sources", {}).get("base"), currency.get("frost_price_source"))
             if cat == "pets":
                 require(set(x["forms"]) == set(forms) == set(x["frost_forms"]), "Invalid forms")
                 require(x["forms"]["Normal"] == base and x["frost_forms"]["Normal"] == frost, "Normal mismatch")
                 for form in forms:
                     v, converted = x["forms"][form], x["frost_forms"][form]
                     require(price(v) and price(converted) and converted == v / rate, "Invalid or missing pet form")
+                    if "frost_forms_decimal" in x:
+                        validate_decimal_conversion(v, x["frost_forms_decimal"][form], rate,
+                                                    x.get("price_sources", {}).get("forms", {}).get(form),
+                                                    currency.get("frost_price_source"))
                 if x["id"] == currency["frost_reference_id"]:
                     reference = x
     require(reference is not None and reference["name"] == "Frost Dragon" and not reference["hidden"], "Invalid Frost reference")
@@ -78,7 +111,15 @@ def price_map(data, categories):
 def catalogue_fingerprint(catalogue):
     # Stable against item ordering but detects changes in raw source fields.
     stable = {**catalogue, "pets": sorted(catalogue["pets"], key=lambda row: row["id"])}
-    return sha256(json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    def exact(value):
+        if isinstance(value, SourceFloat):
+            return ["source-number", str(Decimal(value.literal))]
+        if isinstance(value, dict):
+            return {k: exact(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [exact(v) for v in value]
+        return value
+    return sha256(json.dumps(exact(stable), sort_keys=True, separators=(",", ":"), ensure_ascii=False,
                              allow_nan=False).encode("utf-8")).hexdigest()
 
 def snapshot_conflict(previous, current, categories):
@@ -94,7 +135,7 @@ def validate_times(data, previous=None, now=None):
     def parse(value):
         dt = datetime.fromisoformat(value)
         require(dt.tzinfo is not None, "Timestamp lacks timezone")
-        require(dt <= now + timedelta(minutes=5), "Future timestamp")
+        require(dt <= now + timedelta(seconds=120), "Future timestamp")
         return dt
     checked = parse(data["checked_at"])
     require(parse(data["updated_at"]) == checked, "updated_at / checked_at mismatch")
@@ -126,4 +167,11 @@ def anomalies(old, new, categories):
     for group in (up, down):
         if len({k[:2] for k in group}) >= threshold:
             flagged.update({k: b[k] for k in group})
+    for cat in categories:
+        count = len({k[:2] for k in comparable if k[0] == cat})
+        threshold = max(3, math.ceil(count * 0.20))
+        for group in (up, down):
+            subset = [k for k in group if k[0] == cat]
+            if len({k[:2] for k in subset}) >= threshold:
+                flagged.update({k: b[k] for k in subset})
     return flagged
