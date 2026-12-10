@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
+      - name: Check Worker against last published snapshot
+        run: node --test tests/worker.test.mjs
       - name: Generate complete candidate from live source
         shell: bash
         run: |

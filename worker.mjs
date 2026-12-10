@@ -77,7 +77,21 @@ async function prepare(bytes,fetchedAt,upstreamEtag){
     prices[k]=v.map(x=>({id:x.id,...Object.fromEntries(Object.entries(x).filter(([key])=>PRICE_FIELDS.has(key))),source_decimal:x.price_sources?.base?.source_decimal,form_source_decimals:x.price_sources?.forms?Object.fromEntries(Object.entries(x.price_sources.forms).filter(([,m])=>m.source_decimal!==undefined).map(([f,m])=>[f,m.source_decimal])):undefined}));
   }
   const [pr,mr]=await Promise.all([hex(prices),hex(metadata)]);
-  return {bytes,meta:{updated_at,checked_at:checked_at??updated_at,data_updated_at:data_updated_at??updated_at,count:d.counts.total,fetched_at:fetchedAt,upstream_etag:upstreamEtag??null,price_revision:pr,metadata_revision:mr,etag:'W/"'+pr+"-"+mr+'"',schema_version:d.schema_version??"1",formula_version:d.formula_version??"legacy",source_version:d.source?.version??null}};
+  return {bytes,meta:{cache_format:2,updated_at,checked_at:checked_at??updated_at,data_updated_at:data_updated_at??updated_at,count:d.counts.total,fetched_at:fetchedAt,upstream_etag:upstreamEtag??null,price_revision:pr,metadata_revision:mr,etag:'W/"'+pr+"-"+mr+'"',schema_version:d.schema_version??"1",formula_version:d.formula_version??"legacy",source_version:d.source?.version??null}};
+}
+function restore(bytes,meta){
+  // The private namespace is written only after full validation and hashing.
+  // On cold reads, validate the saved envelope rather than re-hashing megabytes.
+  if(meta?.cache_format!==2)return null;
+  const validDigest=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
+  if(!validDigest(meta.price_revision)||!validDigest(meta.metadata_revision)||
+    meta.etag!=='W/"'+meta.price_revision+"-"+meta.metadata_revision+'"'||
+    !Number.isSafeInteger(meta.count)||meta.count<=0||
+    ![meta.fetched_at,meta.checked_at,meta.updated_at,meta.data_updated_at].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=Date.now()+120000)||
+    Date.parse(meta.updated_at)!==Date.parse(meta.checked_at)||Date.parse(meta.data_updated_at)>Date.parse(meta.checked_at)||
+    typeof meta.schema_version!=="string"||typeof meta.formula_version!=="string"||
+    !bytes||bytes.byteLength===0||bytes.byteLength>LIMIT)return null;
+  return {bytes:new Uint8Array(bytes),meta};
 }
 function age(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.checked_at));}
 function fetchedAge(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.fetched_at));}
@@ -115,7 +129,7 @@ export function createWorker(){
       try{
         const old=await env.VALUES_BACKUP.getWithMetadata(KEY,{type:"arrayBuffer"});
         if(old.value&&old.metadata&&Number.isFinite(Date.parse(old.metadata.fetched_at))){
-          const saved=await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag);
+          const saved=restore(old.value,old.metadata)??await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag);
           if(!rollback(saved,memo)&&(!memo||Date.parse(saved.meta.checked_at)>Date.parse(memo.meta.checked_at)||Date.parse(saved.meta.fetched_at)>=Date.parse(memo.meta.fetched_at)))memo=saved;
         }
       }catch(e){console.warn("Backup read failed",String(e?.message||e).slice(0,120));}
@@ -137,6 +151,7 @@ export function createWorker(){
       // Only the scheduled refresher writes the persistent snapshot.
       await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
     }
+    if(rollback(result,memo))throw new Error("SOURCE_ROLLBACK");
     memo=result;readAt=Date.now();return result;
   }
   function load(env,persist=false){
@@ -164,6 +179,7 @@ export function createWorker(){
       }catch(e){failure=e;}
       saved=memo??saved;
       if(saved&&age(saved.meta)<=MAX_AGE_MS)return output(req,saved,"stale",start);
+      if(saved&&age(saved.meta)>MAX_AGE_MS)return json({error:"Price source unavailable",code:"STALE_EXPIRED"},503,{"X-Data-Status":"expired","X-Data-Age-Seconds":String(Math.floor(age(saved.meta)/1000)),"X-Backup-Age-Seconds":String(Math.floor(fetchedAge(saved.meta)/1000))});
       const code=String(failure?.message||"SOURCE_NETWORK_ERROR");
       const safe=/^(SOURCE_HTTP_\d{3}|SOURCE_TIMEOUT|SOURCE_TOO_LARGE|SOURCE_TOO_LARGE_OR_MISSING|INVALID_JSON|INVALID_SCHEMA|SOURCE_ROLLBACK|STALE_EXPIRED)$/.test(code)?code:"SOURCE_NETWORK_ERROR";
       return json({error:"Price source unavailable",code:safe},safe==="SOURCE_TIMEOUT"?504:safe==="STALE_EXPIRED"?503:502);

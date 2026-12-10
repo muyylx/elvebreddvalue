@@ -56,6 +56,6 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     assert.equal((await createWorker().fetch(req(),{API_KEY:'test-only',VALUES_BACKUP:kv()})).status,502);
     // Old backup itself is not eligible after the maximum verification age.
     mode='ok';d=stamp(clone(good),Date.now()-25*3600000);const old={API_KEY:'test-only',VALUES_BACKUP:kv()};await cron(createWorker(),old);mode='down';
-    const expired=await createWorker().fetch(req(),old);assert.ok(expired.status>=500);
+    const expired=await createWorker().fetch(req(),old);assert.equal(expired.status,503);assert.equal(expired.headers.get('X-Data-Status'),'expired');
   }finally{globalThis.fetch=originalFetch;}
 });
