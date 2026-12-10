@@ -1,0 +1,21 @@
+name: Live authenticated Worker verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Compare exact published bytes with authenticated Worker
+        env:
+          VALUES_API_KEY: ${{ secrets.VALUES_API_KEY }}
+        run: node tests/verify_live_worker.mjs

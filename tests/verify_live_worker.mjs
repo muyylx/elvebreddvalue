@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const key=process.env.VALUES_API_KEY;
+assert.ok(key,'Configure repository Actions secret VALUES_API_KEY');
+const expected=sha(readFileSync('values.json'));
+const proof=JSON.parse(readFileSync('verification.json','utf8'));
+assert.equal(proof.sha256,expected);
+const r=await fetch('https://elvebredd-values-muyylx.study-overlay-muyylx.workers.dev/values',{headers:{'X-API-Key':key},redirect:'error',signal:AbortSignal.timeout(30000)});
+assert.equal(r.status,200);
+const actual=sha(Buffer.from(await r.arrayBuffer())),status=r.headers.get('X-Data-Status');
+console.log(JSON.stringify({scope:'live_authenticated_worker_exact_bytes',expected,actual,status,checked_at:r.headers.get('X-Data-Checked-At')}));
+assert.equal(status,'fresh');
+assert.equal(actual,expected,'Live bytes differ from pinned publication; check propagation or newer publication');
+assert.equal(r.headers.get('X-Price-Revision'),proof.price_revision);
+assert.equal(r.headers.get('X-Metadata-Revision'),proof.metadata_revision);
