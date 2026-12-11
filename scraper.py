@@ -46,7 +46,7 @@ DECODER = strict_decoder()
 FLIGHT_PUSH = "self.__next_f.push("
 ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za-z0-9-]+)?")
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
-RULES_HASH = "6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043"
+RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
 CALCULATOR_MARKERS = (
     b'tc.find(e=>"Frost Dragon"===e.name)||null',
     b'(0,g.U)(t,(0,g.I)(t,r),!1)',
