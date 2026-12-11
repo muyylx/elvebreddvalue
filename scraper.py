@@ -140,8 +140,11 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
     for path in reversed(scripts):
         bundle = fetch(BASE_URL + path, {"application/javascript", "text/javascript"})
         if rules_asset is None and (match := RULES_MODULE.search(bundle)):
-            if hashlib.sha256(match[0]).hexdigest() != RULES_HASH:
-                raise ValueError("Elvebredd item price rules changed. Review them before publication.")
+            observed_hash = hashlib.sha256(match[0]).hexdigest()
+            if observed_hash != RULES_HASH:
+                raise ValueError(f"Elvebredd item price rules changed. Review them before publication. "
+                                 f"asset={path}; expected_sha256={RULES_HASH}; observed_sha256={observed_hash}; "
+                                 f"module_bytes={len(match[0])}")
             rules_asset = path
         if calculator_asset is None and all(marker in bundle for marker in CALCULATOR_MARKERS):
             calculator_asset = path
@@ -346,6 +349,15 @@ def main() -> int:
                for token in args.allow_removal):
             raise ValueError("Invalid --allow-removal CATEGORY:ID")
         catalogue, scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
+        # Diagnostic only: raw source values are not independently verified and never published here.
+        dragons = [row for row in catalogue.get("pets", []) if isinstance(row, dict)
+                   and row.get("name") == "Frost Dragon" and row.get("type") == "pets"]
+        if len(dragons) == 1:
+            dragon = dragons[0]
+            raw_anchor = dragon.get("rvalue - fly&ride")
+            if isinstance(raw_anchor, (int, float)) and not isinstance(raw_anchor, bool) and math.isfinite(raw_anchor):
+                print(f"Source diagnostic (unverified): catalogue_version={catalogue.get('version')!r}; "
+                      f"Frost Dragon FR raw Shark={raw_anchor}; id={dragon.get('id')!r}", flush=True)
         rules_asset, calculator_asset = verify_source(scripts)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
         previous = strict_loads(args.output.read_bytes()) if args.output.exists() else {}
