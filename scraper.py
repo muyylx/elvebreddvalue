@@ -51,7 +51,7 @@ RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
 # Require connected call sites with the same rule export, anchor, and denominator.
 # The separately pinned pricing module is still verified byte-for-byte.
 JS_ID = rb"[A-Za-z_$][A-Za-z0-9_$]*"
-DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")="+JS_ID+rb'\.find\((?P<row>'+JS_ID+rb')=>"Frost Dragon"===(?P=row)\.name\)\|\|null')
+DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")="+JS_ID+rb'\.find\((?P<row>'+JS_ID+rb')=>(?:"Frost Dragon"===(?P=row)\.name|(?P=row)\.name==="Frost Dragon")\)(?:\|\|null|\?\?null)')
 ITEM_SITE = re.compile(rb"\(0,(?P<module>"+JS_ID+rb")\.U\)\((?P<row>"+JS_ID+rb"),\(0,(?P=module)\.I\)\((?P=row),"+JS_ID+rb"\),!1\)")
 RATE_SITE = re.compile(rb"(?P<rate>"+JS_ID+rb")=\(0,(?P<module>"+JS_ID+rb")\.O\)\((?P<dragon>"+JS_ID+rb")\)\|\|1")
 TOTAL_SITE = re.compile(rb'(?P<secondary>'+JS_ID+rb')="Adopt Me"==='+JS_ID+rb'\?(?P<primary>'+JS_ID+rb')/Math\.max\(1,(?P<rate>'+JS_ID+rb')\|\|1\):(?P=primary);return\{primaryValue:(?P=primary),secondaryValue:(?P=secondary)')
@@ -169,7 +169,15 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
                       "total", len(list(TOTAL_SITE.finditer(bundle))),
                       "primaryValue", bundle.count(b"primaryValue"),
                       "secondaryValue", bundle.count(b"secondaryValue"),
-                      "Math.max", bundle.count(b"Math.max"), flush=True)
+                      "Math.max", bundle.count(b"Math.max"),
+                      "Frost-name-literals", bundle.count(b'"Frost Dragon"'), flush=True)
+                # Anonymized token shapes identify structural changes, not upstream code.
+                for hit in list(re.finditer(rb'"Frost Dragon"', bundle))[:4]:
+                    fragment = bundle[max(0, hit.start()-75):hit.end()+55]
+                    fragment = fragment.replace(b'"Frost Dragon"', b'"ANCHOR"')
+                    shape = re.sub(rb'[A-Za-z_$][A-Za-z0-9_$]*',
+                                   lambda m: m[0] if m[0] in (b"find", b"name", b"null", b"ANCHOR") else b"_", fragment)
+                    print("Anchor token shape:", repr(shape), flush=True)
         if rules_asset is not None and calculator_asset is not None:
             return rules_asset, calculator_asset
     raise ValueError("Could not verify the current Elvebredd pricing and currency formulas")
