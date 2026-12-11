@@ -1,16 +1,16 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "5722cef7e2de44d0c7dcde24cbd387d15fef660f4fdeb6681783f6d245bd050b",
-  "bytes": 3835497,
-  "checked_at": "2026-12-10T21:27:14.725676+00:00",
+  "sha256": "68c5bfc4c36ec55986530aee6810ea90d4d767b85c602072d4bf17e380f2b004",
+  "bytes": 3844168,
+  "checked_at": "2026-12-11T17:53:24.282567+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 710,
-    "key": "v1.710.baecd5ff79fb177d",
-    "catalogue_sha256": "2a75786d5c1be05683e9a621513ca1a3382543d4f93b5540d7b1dcbeeb6f9d8b",
-    "rules": "https://elvebredd.com/_next/static/chunks/0pxlv-t_asfkk.js?dpl=20261209-204339",
-    "calculator": "https://elvebredd.com/_next/static/chunks/1y_ustz31t1iv.js?dpl=20261209-204339"
+    "version": 714,
+    "key": "v1.714.9c3d6362308db9e7",
+    "catalogue_sha256": "6ef1e9ff0ec097b77a6fff81dd03941daa773b015ac4d27dd8437cd487912166",
+    "rules": "https://elvebredd.com/_next/static/chunks/14ql5etsmzu70.js?dpl=20261211-115045",
+    "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261211-115045"
   },
   "currency": {
     "base": "Shark",
@@ -26,7 +26,7 @@
     }
   },
   "counts": {
-    "pets": 815,
+    "pets": 818,
     "food": 93,
     "accessories": 978,
     "gifts": 69,
@@ -36,19 +36,20 @@
     "toys": 760,
     "stickers": 371,
     "other": 32,
-    "total": 3535
+    "total": 3538
   },
-  "price_revision": "74fa860076dd564b512e54c7c085a9f188510e4f8570bece88a7e2b8ca2d7108",
-  "metadata_revision": "ef75d15f196275de121cf14eeebf51167a319ec44af5d8e91ccfaff0e1eecb64",
-  "etag": "W/\"74fa860076dd564b512e54c7c085a9f188510e4f8570bece88a7e2b8ca2d7108-ef75d15f196275de121cf14eeebf51167a319ec44af5d8e91ccfaff0e1eecb64\"",
+  "price_revision": "0f5c752e3c568507cf04a37116c76e89e472bfd291efe9d093d1ba047b065e30",
+  "metadata_revision": "86b26d040abd33de6726e0123f312b99a985616c4677422c1967052dd2d1b935",
+  "etag": "W/\"0f5c752e3c568507cf04a37116c76e89e472bfd291efe9d093d1ba047b065e30-86b26d040abd33de6726e0123f312b99a985616c4677422c1967052dd2d1b935\"",
   "schema_version": "2.1",
-  "formula_version": "elvebredd-6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043",
+  "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
   "worker_version": "1.2.0",
   "item_verification": {
-    "checks": 12500,
+    "checks": 12536,
     "unknown": 17,
     "sourceUnknownZero": 17,
+    "explicitZeros": 14,
     "mismatch": 0,
     "examples": [],
     "anchor": 327,
@@ -267,7 +268,7 @@
       "other": 2703
     },
     "decimal_frost_number_differences": {
-      "pets": 1965,
+      "pets": 1967,
       "other": 839,
       "maxAbs": 8.881784197001252e-16
     },
@@ -925,116 +926,125 @@
   "trade_verification": {
     "trades": 100000,
     "sides": 200000,
+    "modes": [
+      "Shark",
+      "Frost"
+    ],
     "rawSumMismatch": 0,
     "rawFrostMismatch": 0,
-    "perItemFrostBinaryDifference": 90833,
+    "displayMismatch": 0,
+    "sequentialBinary64TotalMismatch": 0,
+    "sideDifferenceMismatch": 0,
+    "directionMismatch": 0,
+    "sumThenDivideDifferences": 91367,
+    "sumThenDivideDisplayDifferences": 11,
     "maxOldAbs": 1.1368683772161603e-13,
-    "maxOldRel": 2.0248335963710662e-15,
+    "maxOldRel": 2.024833596371062e-15,
     "oldWorst": {
       "items": [
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MFR"
+          "form": "MF"
         }
       ],
-      "expected": 362.7522935779817,
-      "actual": 362.75229357798156
+      "expected": 366.275229357798,
+      "actual": 366.27522935779814
     },
-    "orderMismatch": 60011,
+    "orderMismatch": 60198,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
-    "scope": "original item evaluator and Frost rate; not independently extracted UI aggregation or display rounding"
+    "scope": "independent original item, Frost conversion, ordered Shark/Frost sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "5722cef7e2de44d0c7dcde24cbd387d15fef660f4fdeb6681783f6d245bd050b",
+  "worker_body_sha256": "68c5bfc4c36ec55986530aee6810ea90d4d767b85c602072d4bf17e380f2b004",
   "provenance": {
-    "source": 9744,
+    "source": 9780,
     "fallback": 2739,
     "missing": 17,
     "ambiguous_records": [
@@ -1300,27 +1310,41 @@
       }
     ]
   },
+  "currency_verification": {
+    "status": "passed",
+    "schema": "2.1",
+    "exact_source_rates": true,
+    "exact_candidate_worker_bytes": true,
+    "conversion_scope": "source_oracle_ordered_aggregation_and_totals_formatting",
+    "live_ui_parity": "not_verified"
+  },
   "verification_coverage": {
     "individual_prices": "passed",
     "trade_components": "passed",
     "component_trades": 100000,
-    "original_ui_aggregation": "not_verified",
+    "original_ui_aggregation": "original_calculator_module_passed",
+    "original_ui_totals_formatting": "original_calculator_module_passed",
+    "original_side_difference": "original_calculator_module_passed",
+    "original_side_direction": "original_calculator_module_passed",
     "worker_mock_origin": "passed",
     "worker_live_authenticated": "not_run",
     "original_ui_profit_wfl": "not_verified"
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "d8a3b5a621f6001ed13977223b391d170e394dacdf958b5b03cf54b154ce27e9",
-      "rules-module.js": "6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043"
+      "catalogue.json": "0753c5c05d5f8c6fc7b2a331a986e54b0e53526d54221e8df69cf88fe1377b51",
+      "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
+      "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
+      "trade-module.js": "59a3b029037c1b42743de9d500d7e0542852a34c329cb97bcccd06c7af674457",
+      "pricing-formatter-module.js": "4b4d7ba1ad4ff3ec4c9053a1258aca911e462e1fde99e747973b8403cc8ce29d"
     },
-    "items_sha256": "0a139a9ce82363c8a5e1dabbff59bb3b8c9768fca4f77fa513dfa57c4cf2822f",
-    "item_records": 12500,
-    "item_artifact": "verified-items-48651471382"
+    "items_sha256": "eb81e8a2fbf6f423f8908f2b60d75a214eea7a315ff77fa9dbc89c332a93f0a0",
+    "item_records": 12536,
+    "item_artifact": "verified-items-48841195491"
   },
   "worker_source_sha256": "6691e94144f147f24fdbf87494df2fd01082168809d8bc0dce25e4ca20c32c16",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "48651471382",
-  "generator_commit": "aab6b9d1bb99ea8be4a80a8ea912a3a208dd61e5"
+  "run_id": "48841195491",
+  "generator_commit": "ca14401c5a64b2ac19c771b3acf1e6b253764897"
 }
