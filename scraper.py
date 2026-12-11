@@ -46,13 +46,27 @@ DECODER = strict_decoder()
 FLIGHT_PUSH = "self.__next_f.push("
 ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za-z0-9-]+)?")
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
-RULES_HASH = "6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043"
-CALCULATOR_MARKERS = (
-    b'tc.find(e=>"Frost Dragon"===e.name)||null',
-    b'(0,g.U)(t,(0,g.I)(t,r),!1)',
-    b'o=(0,g.O)(t$)||1,s="Grow a Garden"===$?aU(e,n):void 0,'
-    b'u="Adopt Me"===$?c/Math.max(1,o||1):c;return{primaryValue:c,secondaryValue:u',
-)
+RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
+# Minified variable names can change without altering the arithmetic.
+# Require connected call sites with the same rule export, anchor, and denominator.
+# The separately pinned pricing module is still verified byte-for-byte.
+JS_ID = rb"[A-Za-z_$][A-Za-z0-9_$]*"
+DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")="+JS_ID+rb'\.find\((?P<row>'+JS_ID+rb')=>(?:"Frost Dragon"===(?P=row)\.name|(?P=row)\.name==="Frost Dragon")\)(?:\|\|null|\?\?null)')
+MEMO_DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")=\(0,"+JS_ID+rb"\."+JS_ID+rb'\)\(\(\)=>"Adopt Me"===(?P<game>'+JS_ID+rb')&&(?P<rows>'+JS_ID+rb')\.find\((?P<row>'+JS_ID+rb')=>"Frost Dragon"===(?P=row)\.name\)\|\|null,\[(?P=game),(?P=rows)\]\)')
+
+ITEM_SITE = re.compile(rb"\(0,(?P<module>"+JS_ID+rb")\.U\)\((?P<row>"+JS_ID+rb"),\(0,(?P=module)\.I\)\((?P=row),"+JS_ID+rb"\),!1\)")
+RATE_SITE = re.compile(rb"(?P<rate>"+JS_ID+rb")=\(0,(?P<module>"+JS_ID+rb")\.O\)\((?P<dragon>"+JS_ID+rb")\)\|\|1")
+TOTAL_SITE = re.compile(rb'(?P<secondary>'+JS_ID+rb')="Adopt Me"==='+JS_ID+rb'\?(?P<primary>'+JS_ID+rb')/Math\.max\(1,(?P<rate>'+JS_ID+rb')\|\|1\):(?P=primary);return\{primaryValue:(?P=primary),secondaryValue:(?P=secondary)')
+
+
+def calculator_contract(bundle: bytes) -> bool:
+    dragons = {m["dragon"] for pattern in (DRAGON_SITE, MEMO_DRAGON_SITE)
+               for m in pattern.finditer(bundle)}
+    modules = {m["module"] for m in ITEM_SITE.finditer(bundle)}
+    totals = {m["rate"] for m in TOTAL_SITE.finditer(bundle)}
+    return any(m["dragon"] in dragons and m["module"] in modules and m["rate"] in totals
+               for m in RATE_SITE.finditer(bundle))
+
 
 
 def fetch(url: str, media_types: set[str]) -> bytes:
@@ -146,8 +160,27 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
                                  f"asset={path}; expected_sha256={RULES_HASH}; observed_sha256={observed_hash}; "
                                  f"module_bytes={len(match[0])}")
             rules_asset = path
-        if calculator_asset is None and all(marker in bundle for marker in CALCULATOR_MARKERS):
-            calculator_asset = path
+        if calculator_asset is None:
+            if calculator_contract(bundle):
+                calculator_asset = path
+            elif b"primaryValue" in bundle or b"Frost Dragon" in bundle:
+                # Report structural evidence only; do not print or commit third-party JS.
+                print("Calculator structural diagnostic:", path,
+                      "dragon", len(list(DRAGON_SITE.finditer(bundle))),
+                      "item", len(list(ITEM_SITE.finditer(bundle))),
+                      "rate", len(list(RATE_SITE.finditer(bundle))),
+                      "total", len(list(TOTAL_SITE.finditer(bundle))),
+                      "primaryValue", bundle.count(b"primaryValue"),
+                      "secondaryValue", bundle.count(b"secondaryValue"),
+                      "Math.max", bundle.count(b"Math.max"),
+                      "Frost-name-literals", bundle.count(b'"Frost Dragon"'), flush=True)
+                # Anonymized token shapes identify structural changes, not upstream code.
+                for hit in list(re.finditer(rb'"Frost Dragon"', bundle))[:4]:
+                    fragment = bundle[max(0, hit.start()-75):hit.end()+55]
+                    fragment = fragment.replace(b'"Frost Dragon"', b'"ANCHOR"')
+                    shape = re.sub(rb'[A-Za-z_$][A-Za-z0-9_$]*',
+                                   lambda m: m[0] if m[0] in (b"find", b"name", b"null", b"ANCHOR") else b"_", fragment)
+                    print("Anchor token shape:", repr(shape), flush=True)
         if rules_asset is not None and calculator_asset is not None:
             return rules_asset, calculator_asset
     raise ValueError("Could not verify the current Elvebredd pricing and currency formulas")
