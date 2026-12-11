@@ -88,7 +88,11 @@ def verify_export(catalogue, snapshot, categories, forms):
 
     def check(item, field, value, frost, meta):
         source = originals[item["id"]]
-        chosen = next((key for key in (field, "rvalue", "value") if source.get(key) is not None), None)
+        candidates = [field]
+        if field.endswith(" - nopotion"):
+            candidates.append(field.removesuffix(" - nopotion"))
+        candidates.extend(("rvalue", "value"))
+        chosen = next((key for key in candidates if source.get(key) is not None), None)
         expected = source[chosen] if chosen is not None else None
         if value != expected or meta["field"] != chosen:
             raise ValueError(f"Export price/provenance mismatch at ID {item['id']}: {field}")

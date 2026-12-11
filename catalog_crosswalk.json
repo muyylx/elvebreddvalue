@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "matches": [
+    {
+      "key": "dylan",
+      "amvgg": {
+        "id": "6a0af3f541eb96d506308fc1",
+        "category": "eggs",
+        "name": "Dylan",
+        "url": "https://amvgg.com/egg/Dylan"
+      },
+      "elvebredd": {
+        "id": 590,
+        "category": "pets",
+        "name": "Dylan",
+        "url": "https://elvebredd.com/pets/dylan"
+      }
+    },
+    {
+      "key": "fire-dimension-sticker-pack",
+      "amvgg": {
+        "id": "693efe180e2d3da220d656f7",
+        "category": "stickers",
+        "name": "Fire Dimension Sticker Pack",
+        "url": "https://amvgg.com/sticker/Fire_Dimension_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2519,
+        "category": "gifts",
+        "name": "Fire Dimension Sticker Pack",
+        "url": "https://elvebredd.com/pets/fire-dimension-sticker-pack"
+      }
+    },
+    {
+      "key": "fly-a-pet-potion",
+      "amvgg": {
+        "id": "64d4cdc12050d1fdab2b4182",
+        "category": "food",
+        "name": "Fly-A-Pet Potion",
+        "url": "https://amvgg.com/food/Fly-A-Pet_Potion"
+      },
+      "elvebredd": {
+        "id": 582,
+        "category": "other",
+        "name": "Fly A Pet Potion Forever",
+        "url": "https://elvebredd.com/pets/fly-a-pet-potion-forever"
+      }
+    },
+    {
+      "key": "fossil-sticker-pack",
+      "amvgg": {
+        "id": "693efe5b0e2d3da220d656f8",
+        "category": "stickers",
+        "name": "Fossil Sticker Pack",
+        "url": "https://amvgg.com/sticker/Fossil_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2524,
+        "category": "gifts",
+        "name": "Fossil Sticker Pack",
+        "url": "https://elvebredd.com/pets/fossil-sticker-pack"
+      }
+    },
+    {
+      "key": "halloween-2024-sticker-pack",
+      "amvgg": {
+        "id": "693eff080e2d3da220d656fb",
+        "category": "stickers",
+        "name": "Halloween 2024 Sticker Pack",
+        "url": "https://amvgg.com/sticker/Halloween_2024_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2520,
+        "category": "gifts",
+        "name": "Halloween 2024 Sticker Pack",
+        "url": "https://elvebredd.com/pets/halloween-2024-sticker-pack"
+      }
+    },
+    {
+      "key": "heart-potion",
+      "amvgg": {
+        "id": "64f194bc7196b4eb039ac09b",
+        "category": "food",
+        "name": "Heart Potion",
+        "url": "https://amvgg.com/food/Heart_Potion"
+      },
+      "elvebredd": {
+        "id": 702,
+        "category": "other",
+        "name": "Heart Potion",
+        "url": "https://elvebredd.com/pets/heart-potion"
+      }
+    },
+    {
+      "key": "levitation-potion",
+      "amvgg": {
+        "id": "69b94990fc680d64e0e86b9e",
+        "category": "food",
+        "name": "Levitation Potion",
+        "url": "https://amvgg.com/food/Levitation_Potion"
+      },
+      "elvebredd": {
+        "id": 709,
+        "category": "other",
+        "name": "Levitation Potion",
+        "url": "https://elvebredd.com/pets/levitation-potion"
+      }
+    },
+    {
+      "key": "pets-plus-sticker-pack",
+      "amvgg": {
+        "id": "693efc9c0e2d3da220d656f5",
+        "category": "stickers",
+        "name": "Pets Plus Sticker Pack",
+        "url": "https://amvgg.com/sticker/Pets_Plus_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2490,
+        "category": "gifts",
+        "name": "Pets Plus Sticker Pack",
+        "url": "https://elvebredd.com/pets/pets-plus-sticker-pack"
+      }
+    },
+    {
+      "key": "pistachio",
+      "amvgg": {
+        "id": "6a0af42d41eb96d506308fc2",
+        "category": "eggs",
+        "name": "Pistachio",
+        "url": "https://amvgg.com/egg/Pistachio"
+      },
+      "elvebredd": {
+        "id": 3350,
+        "category": "pets",
+        "name": "Pistachio",
+        "url": "https://elvebredd.com/pets/pistachio"
+      }
+    },
+    {
+      "key": "premium-sticker-pack",
+      "amvgg": {
+        "id": "693ee4000e2d3da220d656e6",
+        "category": "stickers",
+        "name": "Premium Sticker Pack",
+        "url": "https://amvgg.com/sticker/Premium_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2492,
+        "category": "gifts",
+        "name": "Premium Sticker Pack",
+        "url": "https://elvebredd.com/pets/premium-sticker-pack"
+      }
+    },
+    {
+      "key": "ride-a-pet-potion",
+      "amvgg": {
+        "id": "64d4ce0b2050d1fdab2b4183",
+        "category": "food",
+        "name": "Ride-A-Pet Potion",
+        "url": "https://amvgg.com/food/Ride-A-Pet_Potion"
+      },
+      "elvebredd": {
+        "id": 583,
+        "category": "other",
+        "name": "Ride A Pet Potion Forever",
+        "url": "https://elvebredd.com/pets/ride-a-pet-potion-forever"
+      }
+    },
+    {
+      "key": "river",
+      "amvgg": {
+        "id": "6a0af45941eb96d506308fc3",
+        "category": "eggs",
+        "name": "River",
+        "url": "https://amvgg.com/egg/River"
+      },
+      "elvebredd": {
+        "id": 3351,
+        "category": "pets",
+        "name": "River",
+        "url": "https://elvebredd.com/pets/river"
+      }
+    },
+    {
+      "key": "snowflake-potion",
+      "amvgg": {
+        "id": "6588fcd4d677a0140255eea9",
+        "category": "food",
+        "name": "Snowflake Potion",
+        "url": "https://amvgg.com/food/Snowflake_Potion"
+      },
+      "elvebredd": {
+        "id": 703,
+        "category": "other",
+        "name": "Snowflake Potion",
+        "url": "https://elvebredd.com/pets/snowflake-potion"
+      }
+    },
+    {
+      "key": "state-fair-sticker-pack",
+      "amvgg": {
+        "id": "693efff10e2d3da220d656fd",
+        "category": "stickers",
+        "name": "State Fair Sticker Pack",
+        "url": "https://amvgg.com/sticker/State_Fair_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 3087,
+        "category": "gifts",
+        "name": "State Fair Sticker Pack",
+        "url": "https://elvebredd.com/pets/state-fair-sticker-pack"
+      }
+    },
+    {
+      "key": "sugar-skull-potion",
+      "amvgg": {
+        "id": "6739ba040932eb0782f3e0e0",
+        "category": "food",
+        "name": "Sugar Skull Potion",
+        "url": "https://amvgg.com/food/Sugar_Skull_Potion"
+      },
+      "elvebredd": {
+        "id": 704,
+        "category": "other",
+        "name": "Sugar Skull Potion",
+        "url": "https://elvebredd.com/pets/sugar-skull-potion"
+      }
+    },
+    {
+      "key": "super-age-up-potion",
+      "amvgg": {
+        "id": "69fdfd0641eb96d506308e78",
+        "category": "food",
+        "name": "Super Age-Up Potion",
+        "url": "https://amvgg.com/food/Super_Age-Up_Potion"
+      },
+      "elvebredd": {
+        "id": 3349,
+        "category": "other",
+        "name": "Super Age-Up Potion",
+        "url": "https://elvebredd.com/pets/super-age-up-potion"
+      }
+    },
+    {
+      "key": "teleportation-potion",
+      "amvgg": {
+        "id": "6588fb5bd677a0140255eea8",
+        "category": "food",
+        "name": "Teleportation Potion",
+        "url": "https://amvgg.com/food/Teleportation_Potion"
+      },
+      "elvebredd": {
+        "id": 708,
+        "category": "other",
+        "name": "Teleportation Potion",
+        "url": "https://elvebredd.com/pets/teleportation-potion"
+      }
+    },
+    {
+      "key": "vol-2-pets-plus-sticker-pack",
+      "amvgg": {
+        "id": "69d4fc46d677162ac1d6e875",
+        "category": "stickers",
+        "name": "Vol. 2 Pets Plus Sticker Pack",
+        "url": "https://amvgg.com/sticker/Vol._2_Pets_Plus_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 3306,
+        "category": "gifts",
+        "name": "Vol. 2 Pets Plus Sticker Pack",
+        "url": "https://elvebredd.com/pets/vol-2-pets-plus-sticker-pack"
+      }
+    },
+    {
+      "key": "water-walking-potion",
+      "amvgg": {
+        "id": "6588f519d677a0140255eea6",
+        "category": "food",
+        "name": "Water Walking Potion",
+        "url": "https://amvgg.com/food/Water_Walking_Potion"
+      },
+      "elvebredd": {
+        "id": 700,
+        "category": "other",
+        "name": "Water Walking Potion",
+        "url": "https://elvebredd.com/pets/water-walking-potion"
+      }
+    },
+    {
+      "key": "winter-2024-sticker-pack",
+      "amvgg": {
+        "id": "693eff850e2d3da220d656fc",
+        "category": "stickers",
+        "name": "Winter 2024 Sticker Pack",
+        "url": "https://amvgg.com/sticker/Winter_2024_Sticker_Pack"
+      },
+      "elvebredd": {
+        "id": 2518,
+        "category": "gifts",
+        "name": "Winter 2024 Sticker Pack",
+        "url": "https://elvebredd.com/pets/winter-2024-sticker-pack"
+      }
+    }
+  ],
+  "ambiguous": [
+    {
+      "name": "Jetpack",
+      "category": "accessories",
+      "amvgg_ids": [
+        "684d4eadf8879759774dcbfa"
+      ],
+      "elvebredd_ids": [
+        1049,
+        1066
+      ]
+    },
+    {
+      "name": "Rib Guitar",
+      "category": "toys",
+      "amvgg_ids": [
+        "6aca170327f127cc0e891764"
+      ],
+      "elvebredd_ids": [
+        1812,
+        2033
+      ]
+    }
+  ]
+}

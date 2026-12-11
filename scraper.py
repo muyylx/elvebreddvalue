@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from crosswalk import attach_canonical_ids
 from valuation import annotate_matching, verify_export, frost_decimal
 from integrity import strict_loads, strict_decoder, validate_snapshot, anomalies, price_map, validate_times, catalogue_fingerprint, snapshot_conflict
 
@@ -46,17 +47,22 @@ DECODER = strict_decoder()
 FLIGHT_PUSH = "self.__next_f.push("
 ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za-z0-9-]+)?")
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
-RULES_HASH = "6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043"
+RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
 CALCULATOR_MARKERS = (
-    b'tc.find(e=>"Frost Dragon"===e.name)||null',
-    b'(0,g.U)(t,(0,g.I)(t,r),!1)',
-    b'o=(0,g.O)(t$)||1,s="Grow a Garden"===$?aU(e,n):void 0,'
-    b'u="Adopt Me"===$?c/Math.max(1,o||1):c;return{primaryValue:c,secondaryValue:u',
+    b'tN.find(e=>"Frost Dragon"===e.name)||null',
+    b'(0,eb.U)(t,(0,eb.I)(t,r),!1)',
+    b's=(0,eb.O)(rs)||1,u="Grow a Garden"===h?nC(e,i):void 0,'
+    b'd="Adopt Me"===h?c/Math.max(1,s||1):c;return{primaryValue:c,secondaryValue:d',
 )
+TRADE_MARKER = b'(e,t)=>e.reduce((e,r)=>e+("two"===t?r.secondaryValue??r.value:r.value),0)'
+FORMATTER_MARKER = rb'(Math.round(100*r(e))/100).toFixed(2).replace(/\.?0+$/,"")'
 
 
-def fetch(url: str, media_types: set[str]) -> bytes:
-    request = Request(url, headers={"User-Agent": "elvebreddvalue/1.0"})
+def fetch(url: str, media_types: set[str], *, revalidate: bool = False) -> bytes:
+    headers = {"User-Agent": "elvebreddvalue/1.0"}
+    if revalidate:
+        headers["Cache-Control"] = "no-cache"
+    request = Request(url, headers=headers)
     for attempt in range(3):
         try:
             with urlopen(request, timeout=12) as response:
@@ -134,9 +140,10 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     return catalogue, list(dict.fromkeys(scripts))
 
 
-def verify_source(scripts: list[str]) -> tuple[str, str]:
+def verify_source(scripts: list[str], evidence: dict | None = None) -> tuple[str, str]:
     calculator_asset = None
     rules_asset = None
+    modules = {}
     for path in reversed(scripts):
         bundle = fetch(BASE_URL + path, {"application/javascript", "text/javascript"})
         if rules_asset is None and (match := RULES_MODULE.search(bundle)):
@@ -146,9 +153,17 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
                                  f"asset={path}; expected_sha256={RULES_HASH}; observed_sha256={observed_hash}; "
                                  f"module_bytes={len(match[0])}")
             rules_asset = path
+            modules["rules-module.js"] = match[0]
         if calculator_asset is None and all(marker in bundle for marker in CALCULATOR_MARKERS):
             calculator_asset = path
-        if rules_asset is not None and calculator_asset is not None:
+            modules["calculator-module.js"] = bundle
+        if TRADE_MARKER in bundle:
+            modules["trade-module.js"] = bundle
+        if FORMATTER_MARKER in bundle:
+            modules["pricing-formatter-module.js"] = bundle
+        if len(modules) == 4:
+            if evidence is not None:
+                evidence.update(modules)
             return rules_asset, calculator_asset
     raise ValueError("Could not verify the current Elvebredd pricing and currency formulas")
 
@@ -162,7 +177,9 @@ def number(value: object) -> int | float | None:
 
 
 def shark_price_source(row: dict, field: str):
-    for key in (field, "rvalue", "value"):
+    tier, _, potion = field.partition(" - ")
+    fallback = (tier, "rvalue", "value") if potion == "nopotion" else ("rvalue", "value")
+    for key in (field, *dict.fromkeys(fallback)):
         value = number(row.get(key))
         if value is not None:
             meta = {"field": key, "status": "source" if key == field else "fallback"}
@@ -248,6 +265,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
             raise ValueError(f"No valid prices in {category}")
         result[category] = sorted(items, key=lambda item: item["id"])
     annotate_matching(result)
+    attach_canonical_ids(result, "elvebredd")
     counts = {category: len(items) for category, items in result.items()}
     checked_at = datetime.now(timezone.utc).isoformat()
     snapshot = {
@@ -261,7 +279,9 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
             "item_value": "base_value",
             "pet_form_value": "forms",
             "frost_total": "sum_shark_then_divide_by_frost_in_shark",
-            "display_rounding": "not_verified",
+            "browser_frost_total": "sum_per_item_frost_in_selection_order",
+            "browser_shark_total": "sum_shark_in_selection_order",
+            "display_rounding": "math_round_2dp_then_trim_zeros",
             "decimal_frost_fields": ["frost_value_decimal", "frost_forms_decimal"],
             "legacy_frost_fields": "source_number_division",
         },
@@ -290,12 +310,22 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     return snapshot
 
 
+def missing_items(previous: dict, current: dict) -> set[str]:
+    current_ids = {item["id"] for category in CATEGORIES.values() for item in current[category]}
+    return {
+        f"{category}:{item['id']}"
+        for category in CATEGORIES.values()
+        for item in previous.get(category, [])
+        if item["id"] not in current_ids
+    }
+
+
 def validate_update(previous: dict, current: dict, approved_removals=()) -> None:
     approved = set(approved_removals)
     if current["source"]["version"] < previous.get("source", {}).get("version", -1):
         raise ValueError("Elvebredd returned an older catalogue")
+    new_items = {item["id"]: item for category in CATEGORIES.values() for item in current[category]}
     for category in CATEGORIES.values():
-        new_items = {item["id"]: item for item in current[category]}
         for item in previous.get(category, []):
             replacement = new_items.get(item["id"])
             if replacement is None:
@@ -358,7 +388,8 @@ def main() -> int:
             if isinstance(raw_anchor, (int, float)) and not isinstance(raw_anchor, bool) and math.isfinite(raw_anchor):
                 print(f"Source diagnostic (unverified): catalogue_version={catalogue.get('version')!r}; "
                       f"Frost Dragon FR raw Shark={raw_anchor}; id={dragon.get('id')!r}", flush=True)
-        rules_asset, calculator_asset = verify_source(scripts)
+        reference_files = {}
+        rules_asset, calculator_asset = verify_source(scripts, reference_files)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
         previous = strict_loads(args.output.read_bytes()) if args.output.exists() else {}
         flagged = anomalies(previous, snapshot, CATEGORIES.values())
@@ -366,10 +397,18 @@ def main() -> int:
         new_rate = snapshot["currency"]["frost_in_shark"]
         rate_changed = old_rate is not None and old_rate != new_rate
         conflict = snapshot_conflict(previous, snapshot, CATEGORIES.values())
-        if flagged or rate_changed or conflict:
+        removals = missing_items(previous, snapshot) - set(args.allow_removal)
+        if removals:
+            old_source = previous.get("source", {})
+            if (snapshot["source"]["version"] <= old_source.get("version", -1)
+                    or snapshot["source"]["key"] == old_source.get("key")):
+                raise ValueError("Published IDs disappeared without a newer catalogue")
+        if flagged or rate_changed or conflict or removals:
             print(f"Confirming {len(flagged)} unusual changes; rate={rate_changed}; same-version conflict={conflict}")
-            again, again_scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
-            again_rules, again_calculator = verify_source(again_scripts)
+            if removals:
+                print(f"Confirming {len(removals)} item removals from the newer catalogue")
+            again, again_scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}, revalidate=bool(removals)))
+            again_rules, again_calculator = verify_source(again_scripts, reference_files)
             confirmed = build_snapshot(again, again_rules, again_calculator)
             before = price_map(snapshot, CATEGORIES.values())
             final_flags = anomalies(previous, confirmed, CATEGORIES.values())
@@ -378,24 +417,22 @@ def main() -> int:
                     or snapshot["source"]["version"] != confirmed["source"]["version"]
                     or snapshot["source"]["key"] != confirmed["source"]["key"]
                     or any(before.get(key) != value for key, value in final_flags.items())
-                    or (final_conflict and snapshot["source"]["catalogue_sha256"] != confirmed["source"]["catalogue_sha256"])):
-                raise ValueError("Unconfirmed anomalies or same-version conflict; retry next scheduled run")
+                    or ((final_conflict or removals) and
+                        snapshot["source"]["catalogue_sha256"] != confirmed["source"]["catalogue_sha256"])):
+                raise ValueError("Unconfirmed anomalies, removals or same-version conflict; retry next scheduled run")
             snapshot = confirmed
             catalogue, rules_asset, calculator_asset = again, again_rules, again_calculator
             print("Unusual prices confirmed by repeated collection")
         if args.reference_dir is not None:
             evidence = args.reference_dir
-            paths = [evidence / "rules-module.js", evidence / "catalogue.json"]
+            paths = [evidence / name for name in (*reference_files, "catalogue.json")]
             if args.output.resolve() in {p.resolve() for p in paths}:
                 raise ValueError("Output collides with temporary evidence")
-            bundle = fetch(BASE_URL + rules_asset, {"application/javascript", "text/javascript"})
-            module = RULES_MODULE.search(bundle)
-            if not module or hashlib.sha256(module[0]).hexdigest() != RULES_HASH:
-                raise ValueError("Original rules changed before independent verification")
             evidence.mkdir(parents=True, exist_ok=True)
-            paths[0].write_bytes(module[0])
-            paths[1].write_text(json.dumps(catalogue, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-        if publish(args.output, snapshot, args.allow_removal):
+            for name, content in reference_files.items():
+                (evidence / name).write_bytes(content)
+            (evidence / "catalogue.json").write_text(json.dumps(catalogue, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        if publish(args.output, snapshot, set(args.allow_removal) | removals):
             print(f"Published {snapshot['counts']['total']} items to {args.output}")
         else:
             print("Elvebredd prices and catalogue are unchanged")

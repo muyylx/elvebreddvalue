@@ -40,7 +40,8 @@ if(trade){
     if(k in trade)assert.equal(trade[k],0,k);
 }
 const evidence=referenceDir?{
-  sources:Object.fromEntries(['catalogue.json','rules-module.js'].map(n=>[n,sha256(readFileSync(join(referenceDir,n)))])),
+  sources:Object.fromEntries(['catalogue.json','rules-module.js','calculator-module.js','trade-module.js',
+    'pricing-formatter-module.js'].map(n=>[n,sha256(readFileSync(join(referenceDir,n)))])),
   items_sha256:sha256(readFileSync(join(referenceDir,'items.json'))),
   item_records:JSON.parse(readFileSync(join(referenceDir,'items.json'),'utf8')).records.length,
   item_artifact:'verified-items-'+(process.env.GITHUB_RUN_ID??'local')
@@ -63,8 +64,14 @@ if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.f
  assert.equal(data.currency.frost_in_shark,item.anchor,'Source anchor oracle mismatch');
  assert.equal(data.currency.units_per_shark.Frost,1/item.anchor,'Source Frost rate mismatch');
  assert.equal(data.calculation.frost_total,'sum_shark_then_divide_by_frost_in_shark');
+ assert.equal(data.calculation.browser_shark_total,'sum_shark_in_selection_order');
+ assert.equal(data.calculation.browser_frost_total,'sum_per_item_frost_in_selection_order');
+ assert.equal(data.calculation.display_rounding,'math_round_2dp_then_trim_zeros');
  assert.equal(trade.rawSumMismatch,0);
  assert.equal(trade.rawFrostMismatch,0);
+ assert.equal(trade.displayMismatch,0);
+ assert.equal(trade.sideDifferenceMismatch,0);
+ assert.equal(trade.directionMismatch,0);
  // A code-triggered migration may update currency metadata but must not change
  // existing pet base prices, forms, demand, status or any other non-conversion fields.
  // Scheduled/manual catalog refreshes keep the existing source-price update policy.
@@ -103,9 +110,12 @@ try{
     etag:tag,schema_version:res.headers.get('X-Schema-Version'),formula_version:res.headers.get('X-Formula-Version'),
     api_version:res.headers.get('X-API-Version'),worker_version:res.headers.get('X-Worker-Version'),
     item_verification:item,trade_verification:trade,worker_body_sha256:sha256(body),provenance,
-    currency_verification:{status:'passed',schema:'2.1',exact_source_rates:true,exact_candidate_worker_bytes:true,conversion_scope:'source_oracle_and_documented_aggregation',live_ui_parity:'not_verified'},
+    currency_verification:{status:'passed',schema:'2.1',exact_source_rates:true,exact_candidate_worker_bytes:true,conversion_scope:'source_oracle_ordered_aggregation_and_totals_formatting',live_ui_parity:'not_verified'},
     verification_coverage:{individual_prices:'passed',trade_components:'passed',
-      component_trades:trade.trades,original_ui_aggregation:'not_verified',
+      component_trades:trade.trades,original_ui_aggregation:'original_calculator_module_passed',
+      original_ui_totals_formatting:'original_calculator_module_passed',
+      original_side_difference:'original_calculator_module_passed',
+      original_side_direction:'original_calculator_module_passed',
       worker_mock_origin:'passed',worker_live_authenticated:'not_run',original_ui_profit_wfl:'not_verified'},
     evidence,worker_source_sha256:sha256(readFileSync(new URL('../worker.mjs',import.meta.url))),
     scope:'Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request',

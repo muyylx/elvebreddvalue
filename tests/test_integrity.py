@@ -1,6 +1,6 @@
 import unittest
 from decimal import Decimal
-from scraper import shark_price_source, validate_update, CATEGORIES
+from scraper import shark_price_source, validate_update, CATEGORIES, missing_items
 from valuation import annotate_matching, trade_totals, verify_export
 
 
@@ -15,6 +15,35 @@ class IntegrityTests(unittest.TestCase):
     def test_source_precision_is_not_silently_changed(self):
         value = 0.8999999999999999
         self.assertEqual(shark_price_source({"x": value}, "x")[0], value)
+
+    def test_missing_no_potion_form_uses_its_own_tier_first(self):
+        row = {"rvalue": 1, "nvalue": 4, "mvalue": 12, "value": 20}
+        self.assertEqual(shark_price_source(row, "nvalue - nopotion"),
+                         (4, {"field": "nvalue", "status": "fallback"}))
+        self.assertEqual(shark_price_source(row, "mvalue - nopotion"),
+                         (12, {"field": "mvalue", "status": "fallback"}))
+        self.assertEqual(shark_price_source(row, "nvalue - fly"),
+                         (1, {"field": "rvalue", "status": "fallback"}))
+
+    def test_category_move_keeps_id_without_allow_removal(self):
+        item = {"id": 1, "name": "Toy", "base_value": 2}
+        before = {cat: [] for cat in CATEGORIES.values()}
+        after = {cat: [] for cat in CATEGORIES.values()}
+        before.update(toys=[item], source={"version": 1})
+        after.update(accessories=[item], source={"version": 2})
+        self.assertEqual(missing_items(before, after), set())
+        validate_update(before, after)
+
+    def test_missing_item_cannot_publish_without_confirmation(self):
+        item = {"id": 1, "name": "Toy", "base_value": 2}
+        before = {cat: [] for cat in CATEGORIES.values()}
+        after = {cat: [] for cat in CATEGORIES.values()}
+        before.update(toys=[item], source={"version": 1})
+        after.update(source={"version": 2})
+        self.assertEqual(missing_items(before, after), {"toys:1"})
+        with self.assertRaisesRegex(ValueError, "Published ID 1 disappeared"):
+            validate_update(before, after)
+        validate_update(before, after, {"toys:1"})
 
     def test_decimal_trade_totals(self):
         shark, frost = trade_totals([0.1] * 18, 327)
