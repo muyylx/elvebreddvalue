@@ -52,13 +52,16 @@ RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
 # The separately pinned pricing module is still verified byte-for-byte.
 JS_ID = rb"[A-Za-z_$][A-Za-z0-9_$]*"
 DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")="+JS_ID+rb'\.find\((?P<row>'+JS_ID+rb')=>(?:"Frost Dragon"===(?P=row)\.name|(?P=row)\.name==="Frost Dragon")\)(?:\|\|null|\?\?null)')
+MEMO_DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")=\(0,"+JS_ID+rb"\."+JS_ID+rb'\)\(\(\)=>"Adopt Me"===(?P<game>'+JS_ID+rb')&&(?P<rows>'+JS_ID+rb')\.find\((?P<row>'+JS_ID+rb')=>"Frost Dragon"===(?P=row)\.name\)\|\|null,\[(?P=game),(?P=rows)\]\)')
+
 ITEM_SITE = re.compile(rb"\(0,(?P<module>"+JS_ID+rb")\.U\)\((?P<row>"+JS_ID+rb"),\(0,(?P=module)\.I\)\((?P=row),"+JS_ID+rb"\),!1\)")
 RATE_SITE = re.compile(rb"(?P<rate>"+JS_ID+rb")=\(0,(?P<module>"+JS_ID+rb")\.O\)\((?P<dragon>"+JS_ID+rb")\)\|\|1")
 TOTAL_SITE = re.compile(rb'(?P<secondary>'+JS_ID+rb')="Adopt Me"==='+JS_ID+rb'\?(?P<primary>'+JS_ID+rb')/Math\.max\(1,(?P<rate>'+JS_ID+rb')\|\|1\):(?P=primary);return\{primaryValue:(?P=primary),secondaryValue:(?P=secondary)')
 
 
 def calculator_contract(bundle: bytes) -> bool:
-    dragons = {m["dragon"] for m in DRAGON_SITE.finditer(bundle)}
+    dragons = {m["dragon"] for pattern in (DRAGON_SITE, MEMO_DRAGON_SITE)
+               for m in pattern.finditer(bundle)}
     modules = {m["module"] for m in ITEM_SITE.finditer(bundle)}
     totals = {m["rate"] for m in TOTAL_SITE.finditer(bundle)}
     return any(m["dragon"] in dragons and m["module"] in modules and m["rate"] in totals
