@@ -47,12 +47,23 @@ FLIGHT_PUSH = "self.__next_f.push("
 ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za-z0-9-]+)?")
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
 RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
-CALCULATOR_MARKERS = (
-    b'tc.find(e=>"Frost Dragon"===e.name)||null',
-    b'(0,g.U)(t,(0,g.I)(t,r),!1)',
-    b'o=(0,g.O)(t$)||1,s="Grow a Garden"===$?aU(e,n):void 0,'
-    b'u="Adopt Me"===$?c/Math.max(1,o||1):c;return{primaryValue:c,secondaryValue:u',
-)
+# Minified variable names can change without altering the arithmetic.
+# Require connected call sites with the same rule export, anchor, and denominator.
+# The separately pinned pricing module is still verified byte-for-byte.
+JS_ID = rb"[A-Za-z_$][A-Za-z0-9_$]*"
+DRAGON_SITE = re.compile(rb"(?P<dragon>"+JS_ID+rb")="+JS_ID+rb'\.find\((?P<row>'+JS_ID+rb')=>"Frost Dragon"===(?P=row)\.name\)\|\|null')
+ITEM_SITE = re.compile(rb"\(0,(?P<module>"+JS_ID+rb")\.U\)\((?P<row>"+JS_ID+rb"),\(0,(?P=module)\.I\)\((?P=row),"+JS_ID+rb"\),!1\)")
+RATE_SITE = re.compile(rb"(?P<rate>"+JS_ID+rb")=\(0,(?P<module>"+JS_ID+rb")\.O\)\((?P<dragon>"+JS_ID+rb")\)\|\|1")
+TOTAL_SITE = re.compile(rb'(?P<secondary>'+JS_ID+rb')="Adopt Me"==='+JS_ID+rb'\?(?P<primary>'+JS_ID+rb')/Math\.max\(1,(?P<rate>'+JS_ID+rb')\|\|1\):(?P=primary);return\{primaryValue:(?P=primary),secondaryValue:(?P=secondary)')
+
+
+def calculator_contract(bundle: bytes) -> bool:
+    dragons = {m["dragon"] for m in DRAGON_SITE.finditer(bundle)}
+    modules = {m["module"] for m in ITEM_SITE.finditer(bundle)}
+    totals = {m["rate"] for m in TOTAL_SITE.finditer(bundle)}
+    return any(m["dragon"] in dragons and m["module"] in modules and m["rate"] in totals
+               for m in RATE_SITE.finditer(bundle))
+
 
 
 def fetch(url: str, media_types: set[str]) -> bytes:
@@ -146,7 +157,7 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
                                  f"asset={path}; expected_sha256={RULES_HASH}; observed_sha256={observed_hash}; "
                                  f"module_bytes={len(match[0])}")
             rules_asset = path
-        if calculator_asset is None and all(marker in bundle for marker in CALCULATOR_MARKERS):
+        if calculator_asset is None and calculator_contract(bundle):
             calculator_asset = path
         if rules_asset is not None and calculator_asset is not None:
             return rules_asset, calculator_asset
