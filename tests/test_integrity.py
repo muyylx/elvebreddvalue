@@ -177,3 +177,26 @@ class LiteralAndCategoryTests(unittest.TestCase):
         stamp = (now + timedelta(seconds=121)).isoformat()
         with self.assertRaises(ValueError):
             validate_times({key: stamp for key in ("updated_at", "checked_at", "data_updated_at")}, now=now)
+
+
+class CalculatorContractTests(unittest.TestCase):
+    def test_renamed_and_memoized_anchor(self):
+        from scraper import calculator_contract
+        tail = (b';(0,calc.U)(item,(0,calc.I)(item,flags),!1);'
+                b'anchor=(0,calc.O)(dragon)||1;'
+                b'out="Adopt Me"===game?sum/Math.max(1,anchor||1):sum;'
+                b'return{primaryValue:sum,secondaryValue:out}')
+        direct = b'dragon=pets.find(p=>p.name==="Frost Dragon")??null'
+        memo = (b'dragon=(0,react.useMemo)(()=>"Adopt Me"===game&&'
+                b'pets.find(p=>"Frost Dragon"===p.name)||null,[game,pets])')
+        for prefix in (direct, memo):
+            with self.subTest(prefix=prefix):
+                bundle = prefix + tail
+                self.assertTrue(calculator_contract(bundle))
+                for old, bad in ((b'sum/Math.max', b'sum*Math.max'),
+                                 (b'anchor||1', b'other||1'),
+                                 (b'calc.O', b'other.O'),
+                                 (b'(dragon)||1', b'(other)||1'),
+                                 (b'Frost Dragon', b'Shadow Dragon')):
+                    self.assertFalse(calculator_contract(bundle.replace(old, bad)))
+        self.assertFalse(calculator_contract(memo.replace(b'[game,pets]', b'[game,other]') + tail))
