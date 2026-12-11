@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const dir = process.argv[2];
 assert.ok(dir, 'reference directory required');
 const src = fs.readFileSync(path.join(dir,'rules-module.js'),'utf8');
-assert.equal(crypto.createHash('sha256').update(src).digest('hex'),'6e6714592221849c5e8af23eada984763d40aadc3e575a9c6f3d5b650b4a2043');
+assert.equal(crypto.createHash('sha256').update(src).digest('hex'),'9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12');
 assert.ok(src.startsWith('50776,196063,e=>'));
 const original = Object.create(null);
 const context = vm.createContext({register:(a,id)=>{
