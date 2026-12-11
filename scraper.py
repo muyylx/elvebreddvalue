@@ -157,8 +157,19 @@ def verify_source(scripts: list[str]) -> tuple[str, str]:
                                  f"asset={path}; expected_sha256={RULES_HASH}; observed_sha256={observed_hash}; "
                                  f"module_bytes={len(match[0])}")
             rules_asset = path
-        if calculator_asset is None and calculator_contract(bundle):
-            calculator_asset = path
+        if calculator_asset is None:
+            if calculator_contract(bundle):
+                calculator_asset = path
+            elif b"primaryValue" in bundle or b"Frost Dragon" in bundle:
+                # Report structural evidence only; do not print or commit third-party JS.
+                print("Calculator structural diagnostic:", path,
+                      "dragon", len(list(DRAGON_SITE.finditer(bundle))),
+                      "item", len(list(ITEM_SITE.finditer(bundle))),
+                      "rate", len(list(RATE_SITE.finditer(bundle))),
+                      "total", len(list(TOTAL_SITE.finditer(bundle))),
+                      "primaryValue", bundle.count(b"primaryValue"),
+                      "secondaryValue", bundle.count(b"secondaryValue"),
+                      "Math.max", bundle.count(b"Math.max"), flush=True)
         if rules_asset is not None and calculator_asset is not None:
             return rules_asset, calculator_asset
     raise ValueError("Could not verify the current Elvebredd pricing and currency formulas")
