@@ -1,14 +1,14 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "e1e171390135271855cf68546172893ba6d282a9e5abb38a60f4ee72f9be7686",
-  "bytes": 3844168,
-  "checked_at": "2026-12-11T23:18:23.008375+00:00",
+  "sha256": "ffe240a17f3d05ae476edd8441333c7f9fdf5f5851159898fd6f1d47d34c3009",
+  "bytes": 3844231,
+  "checked_at": "2026-12-12T01:45:12.092099+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 714,
-    "key": "v1.714.9c3d6362308db9e7",
-    "catalogue_sha256": "6ef1e9ff0ec097b77a6fff81dd03941daa773b015ac4d27dd8437cd487912166",
+    "version": 715,
+    "key": "v1.715.d17ae741503c3f32",
+    "catalogue_sha256": "dc1189b735d60f4110cfbfffb037f63e91eb75061c117245c1bcb68b9c7555c4",
     "rules": "https://elvebredd.com/_next/static/chunks/14ql5etsmzu70.js?dpl=20261211-115045",
     "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261211-115045"
   },
@@ -38,9 +38,9 @@
     "other": 32,
     "total": 3538
   },
-  "price_revision": "0f5c752e3c568507cf04a37116c76e89e472bfd291efe9d093d1ba047b065e30",
-  "metadata_revision": "86b26d040abd33de6726e0123f312b99a985616c4677422c1967052dd2d1b935",
-  "etag": "W/\"0f5c752e3c568507cf04a37116c76e89e472bfd291efe9d093d1ba047b065e30-86b26d040abd33de6726e0123f312b99a985616c4677422c1967052dd2d1b935\"",
+  "price_revision": "47c8dc92a6617cfd2c82db8ed4c8660ec235e62edbb41753ad8e861b4f907117",
+  "metadata_revision": "cffb765a2347b19c30effcd683db34b9514ac7684544aa8fb9f883a4d98597e6",
+  "etag": "W/\"47c8dc92a6617cfd2c82db8ed4c8660ec235e62edbb41753ad8e861b4f907117-cffb765a2347b19c30effcd683db34b9514ac7684544aa8fb9f883a4d98597e6\"",
   "schema_version": "2.1",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
@@ -268,7 +268,7 @@
       "other": 2703
     },
     "decimal_frost_number_differences": {
-      "pets": 1967,
+      "pets": 1966,
       "other": 839,
       "maxAbs": 8.881784197001252e-16
     },
@@ -936,8 +936,8 @@
     "sequentialBinary64TotalMismatch": 0,
     "sideDifferenceMismatch": 0,
     "directionMismatch": 0,
-    "sumThenDivideDifferences": 91367,
-    "sumThenDivideDisplayDifferences": 11,
+    "sumThenDivideDifferences": 91412,
+    "sumThenDivideDisplayDifferences": 12,
     "maxOldAbs": 1.1368683772161603e-13,
     "maxOldRel": 2.024833596371062e-15,
     "oldWorst": {
@@ -1036,13 +1036,13 @@
       "expected": 366.275229357798,
       "actual": 366.27522935779814
     },
-    "orderMismatch": 60198,
+    "orderMismatch": 60109,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
     "scope": "independent original item, Frost conversion, ordered Shark/Frost sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "e1e171390135271855cf68546172893ba6d282a9e5abb38a60f4ee72f9be7686",
+  "worker_body_sha256": "ffe240a17f3d05ae476edd8441333c7f9fdf5f5851159898fd6f1d47d34c3009",
   "provenance": {
     "source": 9780,
     "fallback": 2739,
@@ -1332,19 +1332,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "0753c5c05d5f8c6fc7b2a331a986e54b0e53526d54221e8df69cf88fe1377b51",
+      "catalogue.json": "5e87e604e21928f15092b22c259d912f9fc61dd23e4a8eecadf056750e191848",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "59a3b029037c1b42743de9d500d7e0542852a34c329cb97bcccd06c7af674457",
       "pricing-formatter-module.js": "4b4d7ba1ad4ff3ec4c9053a1258aca911e462e1fde99e747973b8403cc8ce29d"
     },
-    "items_sha256": "eb81e8a2fbf6f423f8908f2b60d75a214eea7a315ff77fa9dbc89c332a93f0a0",
+    "items_sha256": "27ea18cb0bfc5c9bb7678a7bd14237f9f10d03f84450a20d577eae6785a2d650",
     "item_records": 12536,
-    "item_artifact": "verified-items-48896650320"
+    "item_artifact": "verified-items-48914825875"
   },
   "worker_source_sha256": "6691e94144f147f24fdbf87494df2fd01082168809d8bc0dce25e4ca20c32c16",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "48896650320",
-  "generator_commit": "a35599402627b277c1d61274bf7cac6bb57de056"
+  "run_id": "48914825875",
+  "generator_commit": "16469a168ccdc9fe92ca26c679f5f82dcce66247"
 }
