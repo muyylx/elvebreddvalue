@@ -1,14 +1,14 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "1396532177e2e0e6dcd91db7ab3d999a2c48f489ae0719c372cba42dda712cb9",
-  "bytes": 3844231,
-  "checked_at": "2026-12-12T19:20:16.846316+00:00",
+  "sha256": "08e8d353307f3758d06b8aa7cfb9846bb8eb4c7e8c815eceac51e1b0e2902d8f",
+  "bytes": 3841209,
+  "checked_at": "2026-12-12T21:14:49.850981+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 715,
-    "key": "v1.715.d17ae741503c3f32",
-    "catalogue_sha256": "dc1189b735d60f4110cfbfffb037f63e91eb75061c117245c1bcb68b9c7555c4",
+    "version": 717,
+    "key": "v1.717.c4d3af2d3e25976a",
+    "catalogue_sha256": "a2d2cba98df2347737ddf0fcb1d4cafbd8b13903c00c1aeceebdfd0fc4f6a063",
     "rules": "https://elvebredd.com/_next/static/chunks/14ql5etsmzu70.js?dpl=20261212-175152",
     "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261212-175152"
   },
@@ -16,9 +16,9 @@
     "base": "Shark",
     "units_per_shark": {
       "Shark": 1,
-      "Frost": 0.0030581039755351682
+      "Frost": 0.00303951367781155
     },
-    "frost_in_shark": 327,
+    "frost_in_shark": 329,
     "frost_reference_id": 170,
     "frost_price_source": {
       "field": "rvalue - fly&ride",
@@ -38,9 +38,9 @@
     "other": 32,
     "total": 3538
   },
-  "price_revision": "47c8dc92a6617cfd2c82db8ed4c8660ec235e62edbb41753ad8e861b4f907117",
-  "metadata_revision": "0f6292d9863c81e401c04555c1764106321c260480a87c9926bacb8880b36c5a",
-  "etag": "W/\"47c8dc92a6617cfd2c82db8ed4c8660ec235e62edbb41753ad8e861b4f907117-0f6292d9863c81e401c04555c1764106321c260480a87c9926bacb8880b36c5a\"",
+  "price_revision": "2a0773bd21bf65cab0170b2ec2c1ad6172ffbf568636c909d116c6bd6eb87365",
+  "metadata_revision": "325bc0fe9dc0721c78a4d53b84cc6f72297aab4f7a8193bf1c7098c91ee31a0e",
+  "etag": "W/\"2a0773bd21bf65cab0170b2ec2c1ad6172ffbf568636c909d116c6bd6eb87365-325bc0fe9dc0721c78a4d53b84cc6f72297aab4f7a8193bf1c7098c91ee31a0e\"",
   "schema_version": "2.1",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
@@ -52,7 +52,7 @@
     "explicitZeros": 14,
     "mismatch": 0,
     "examples": [],
-    "anchor": 327,
+    "anchor": 329,
     "maxSharkAbs": 0,
     "maxSharkRel": 0,
     "maxFrostAbs": 0,
@@ -268,8 +268,8 @@
       "other": 2703
     },
     "decimal_frost_number_differences": {
-      "pets": 1966,
-      "other": 839,
+      "pets": 1689,
+      "other": 206,
       "maxAbs": 8.881784197001252e-16
     },
     "special_fallback_pet_forms": [
@@ -282,9 +282,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -300,9 +300,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -318,9 +318,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -336,9 +336,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -354,9 +354,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -372,9 +372,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -390,9 +390,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -408,9 +408,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -426,9 +426,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -444,9 +444,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -462,9 +462,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -480,9 +480,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -498,9 +498,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -516,9 +516,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -534,9 +534,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -552,9 +552,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -570,9 +570,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -588,9 +588,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -606,9 +606,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -624,9 +624,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -642,9 +642,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -660,9 +660,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -678,9 +678,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -696,9 +696,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -714,9 +714,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -732,9 +732,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -750,9 +750,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -768,9 +768,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -786,9 +786,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -804,9 +804,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -822,9 +822,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -840,9 +840,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -858,9 +858,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -876,9 +876,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -894,9 +894,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -912,9 +912,9 @@
         "onlyRegular": false,
         "original_base": 0.67,
         "exported_base": 0.67,
-        "original_converted": 0.0020489296636085627,
-        "exported_converted": 0.0020489296636085627,
-        "decimal_frost": "0.0020489296636085626911314984709480122324159021406728",
+        "original_converted": 0.0020364741641337386,
+        "exported_converted": 0.0020364741641337386,
+        "decimal_frost": "0.0020364741641337386018237082066869300911854103343465",
         "provenance": {
           "field": "value",
           "status": "fallback"
@@ -936,113 +936,113 @@
     "sequentialBinary64TotalMismatch": 0,
     "sideDifferenceMismatch": 0,
     "directionMismatch": 0,
-    "sumThenDivideDifferences": 91412,
-    "sumThenDivideDisplayDifferences": 12,
+    "sumThenDivideDifferences": 94124,
+    "sumThenDivideDisplayDifferences": 17,
     "maxOldAbs": 1.1368683772161603e-13,
-    "maxOldRel": 2.024833596371062e-15,
+    "maxOldRel": 2.040325433072536e-15,
     "oldWorst": {
       "items": [
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         },
         {
           "id": 167,
           "name": "Bat Dragon",
-          "form": "MF"
+          "form": "MR"
         }
       ],
-      "expected": 366.275229357798,
-      "actual": 366.27522935779814
+      "expected": 365.79939209726433,
+      "actual": 365.79939209726444
     },
-    "orderMismatch": 60109,
+    "orderMismatch": 60144,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
     "scope": "independent original item, Frost conversion, ordered Shark/Frost sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "1396532177e2e0e6dcd91db7ab3d999a2c48f489ae0719c372cba42dda712cb9",
+  "worker_body_sha256": "08e8d353307f3758d06b8aa7cfb9846bb8eb4c7e8c815eceac51e1b0e2902d8f",
   "provenance": {
     "source": 9780,
     "fallback": 2739,
@@ -1332,19 +1332,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "5e87e604e21928f15092b22c259d912f9fc61dd23e4a8eecadf056750e191848",
+      "catalogue.json": "60846be12682ab2310f787a772a170e7e2fec4f4249fcd8e225bfec3ccee152f",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "59a3b029037c1b42743de9d500d7e0542852a34c329cb97bcccd06c7af674457",
       "pricing-formatter-module.js": "4b4d7ba1ad4ff3ec4c9053a1258aca911e462e1fde99e747973b8403cc8ce29d"
     },
-    "items_sha256": "27ea18cb0bfc5c9bb7678a7bd14237f9f10d03f84450a20d577eae6785a2d650",
+    "items_sha256": "4b3d3c1ec3146b20ba13cd86d4470f1cb6b0287f2e4618a0a921276d493a1cf5",
     "item_records": 12536,
-    "item_artifact": "verified-items-49015461146"
+    "item_artifact": "verified-items-49027104092"
   },
   "worker_source_sha256": "6691e94144f147f24fdbf87494df2fd01082168809d8bc0dce25e4ca20c32c16",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "49015461146",
-  "generator_commit": "80e88a3f026407f7454a0b71a26767f370a9d50b"
+  "run_id": "49027104092",
+  "generator_commit": "7dd95181e3bc1eee2ca98acc15acbe8c492dd3f1"
 }
