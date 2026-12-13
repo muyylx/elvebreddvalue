@@ -3,7 +3,12 @@ import json
 import math
 from datetime import datetime, timezone, timedelta
 from hashlib import sha256
-from decimal import Decimal, localcontext
+from decimal import Decimal
+
+OTHER_CURRENCY_FIELDS = {
+    "frost_value", "frost_forms", "frost_value_decimal", "frost_forms_decimal",
+    "ride_potion_value", "ride_potion_forms",
+}
 
 def unique_pairs(pairs):
     result = {}
@@ -44,15 +49,10 @@ def exact_decimal(value, meta=None):
     require(result.is_finite() and result >= 0 and float(result) == value, "Source decimal mismatch")
     return result
 
-def validate_decimal_conversion(base, converted, rate, meta=None, rate_meta=None):
-    if base is None:
-        require(converted is None, "Missing price has decimal conversion")
-        return
-    require(isinstance(converted, str) and len(converted) <= 128, "Invalid decimal conversion")
-    with localcontext() as ctx:
-        ctx.prec = 50
-        require(Decimal(converted) == exact_decimal(base, meta) / exact_decimal(rate, rate_meta),
-                "Decimal conversion mismatch")
+def validate_source_price(value, metadata):
+    if "source_decimal" in metadata:
+        require(value is not None, "Missing price has a decimal source")
+        exact_decimal(value, metadata)
 
 def validate_snapshot(data, categories, forms):
     require(isinstance(data, dict), "Invalid snapshot root")
@@ -62,12 +62,10 @@ def validate_snapshot(data, categories, forms):
     require(counts["total"] == sum(counts[k] for k in categories), "Total mismatch")
     validate_times(data)
     currency = data["currency"]
-    rates = currency["units_per_shark"]
-    rate = currency["frost_in_shark"]
-    require(currency["base"] == "Shark" and rates["Shark"] == 1, "Invalid base currency")
-    require(price(rate) and rate >= 1 and price(rates["Frost"]) and rates["Frost"] == 1 / rate, "Invalid Frost rate")
+    require(data.get("schema_version") == "3.0", "Invalid schema version")
+    require(currency == {"base": "Shark", "units_per_shark": {"Shark": 1}}
+            and price(currency["units_per_shark"]["Shark"]), "Expected only Shark currency")
     seen = set()
-    reference = None
     for cat in categories:
         rows = data[cat]
         require(isinstance(rows, list) and len(rows) == counts[cat], f"Invalid {cat} count")
@@ -78,26 +76,18 @@ def validate_snapshot(data, categories, forms):
             require(x["price_unit"] == "Shark" and type(x["hidden"]) is bool, "Invalid price unit or visibility")
             require(x.get("rarity") is None or isinstance(x["rarity"], str), "Invalid rarity")
             require(x.get("status") is None or isinstance(x["status"], str), "Invalid status")
-            base, frost = x["base_value"], x["frost_value"]
-            require((base is None and frost is None and cat != "pets") or
-                    (price(base) and price(frost) and frost == base / rate), "Invalid base/Frost pair")
-            if "frost_value_decimal" in x:
-                validate_decimal_conversion(base, x["frost_value_decimal"], rate,
-                                            x.get("price_sources", {}).get("base"), currency.get("frost_price_source"))
+            require(not OTHER_CURRENCY_FIELDS.intersection(x), "Unexpected non-Shark fields")
+            base = x["base_value"]
+            require((base is None and cat != "pets") or price(base), "Invalid Shark base price")
+            price_sources = x.get("price_sources", {})
+            validate_source_price(base, price_sources.get("base", {}))
             if cat == "pets":
-                require(set(x["forms"]) == set(forms) == set(x["frost_forms"]), "Invalid forms")
-                require(x["forms"]["Normal"] == base and x["frost_forms"]["Normal"] == frost, "Normal mismatch")
+                require(set(x["forms"]) == set(forms), "Invalid forms")
+                require(x["forms"]["Normal"] == base, "Normal mismatch")
                 for form in forms:
-                    v, converted = x["forms"][form], x["frost_forms"][form]
-                    require(price(v) and price(converted) and converted == v / rate, "Invalid or missing pet form")
-                    if "frost_forms_decimal" in x:
-                        validate_decimal_conversion(v, x["frost_forms_decimal"][form], rate,
-                                                    x.get("price_sources", {}).get("forms", {}).get(form),
-                                                    currency.get("frost_price_source"))
-                if x["id"] == currency["frost_reference_id"]:
-                    reference = x
-    require(reference is not None and reference["name"] == "Frost Dragon" and not reference["hidden"], "Invalid Frost reference")
-    require(reference["forms"]["FR"] == rate, "Frost rate does not equal exported FR price")
+                    value = x["forms"][form]
+                    require(price(value), "Invalid or missing pet form")
+                    validate_source_price(value, price_sources.get("forms", {}).get(form, {}))
     return True
 
 def price_map(data, categories):

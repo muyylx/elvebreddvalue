@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export the public Elvebredd Adopt Me calculator catalogue in Shark and Frost."""
+"""Export the public Elvebredd Adopt Me calculator catalogue in Shark."""
 
 import argparse
 import hashlib
@@ -17,7 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from crosswalk import attach_canonical_ids
-from valuation import annotate_matching, verify_export, frost_decimal
+from valuation import annotate_matching, verify_export
 from integrity import strict_loads, strict_decoder, validate_snapshot, anomalies, price_map, validate_times, catalogue_fingerprint, snapshot_conflict
 
 BASE_URL = "https://elvebredd.com"
@@ -49,10 +49,7 @@ ASSET_PATH = re.compile(r"/_next/static/chunks/[A-Za-z0-9_.-]+\.js(?:\?dpl=[A-Za
 RULES_MODULE = re.compile(rb'50776,196063,e=>\{.*?\],50776\)\}', re.DOTALL)
 RULES_HASH = "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12"
 CALCULATOR_MARKERS = (
-    b'tN.find(e=>"Frost Dragon"===e.name)||null',
     b'(0,eb.U)(t,(0,eb.I)(t,r),!1)',
-    b's=(0,eb.O)(rs)||1,u="Grow a Garden"===h?nC(e,i):void 0,'
-    b'd="Adopt Me"===h?c/Math.max(1,s||1):c;return{primaryValue:c,secondaryValue:d',
 )
 TRADE_MARKER = b'(e,t)=>e.reduce((e,r)=>e+("two"===t?r.secondaryValue??r.value:r.value),0)'
 FORMATTER_MARKER = rb'(Math.round(100*r(e))/100).toFixed(2).replace(/\.?0+$/,"")'
@@ -220,14 +217,6 @@ def read_rows(catalogue: dict) -> dict[str, list[dict]]:
 
 def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> dict:
     groups = read_rows(catalogue)
-    dragons = [row for row in groups["pets"] if row["name"] == "Frost Dragon" and not row.get("hidden")]
-    if len(dragons) != 1:
-        raise ValueError("Expected exactly one Frost Dragon for the Frost exchange rate")
-    dragon = dragons[0]
-    frost_in_shark, frost_provenance = shark_price_source(dragon, "rvalue - fly&ride")
-    if number(frost_in_shark) is None or frost_in_shark < 1:
-        raise ValueError("Missing or invalid Frost exchange rate")
-
     version, key = catalogue.get("version"), catalogue.get("key")
     if type(version) is not int or version < 0 or not isinstance(key, str) or not key:
         raise ValueError("Missing Elvebredd catalogue version")
@@ -244,8 +233,6 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
                 "status": row.get("status"),
                 "price_unit": "Shark",
                 "base_value": base,
-                "frost_value": base / frost_in_shark if base is not None else None,
-                "frost_value_decimal": frost_decimal(base, frost_in_shark),
                 "price_sources": {"base": provenance},
             }
             if category == "pets" and row.get("onlyRegular"):
@@ -255,11 +242,6 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
                 forms = {form: pair[0] for form, pair in extracted.items()}
                 item["price_sources"]["forms"] = {form: pair[1] for form, pair in extracted.items()}
                 item["forms"] = forms
-                item["frost_forms_decimal"] = {form: frost_decimal(value, frost_in_shark) for form, value in forms.items()}
-                item["frost_forms"] = {
-                    form: value / frost_in_shark if value is not None else None
-                    for form, value in forms.items()
-                }
             items.append(item)
         if not any(item["base_value"] is not None for item in items):
             raise ValueError(f"No valid prices in {category}")
@@ -269,7 +251,7 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
     counts = {category: len(items) for category, items in result.items()}
     checked_at = datetime.now(timezone.utc).isoformat()
     snapshot = {
-        "schema_version": "2.1",
+        "schema_version": "3.0",
         "formula_version": "elvebredd-" + RULES_HASH,
         "updated_at": checked_at,
         "checked_at": checked_at,
@@ -278,22 +260,12 @@ def build_snapshot(catalogue: dict, rules_asset: str, calculator_asset: str) -> 
             "base_unit": "Shark",
             "item_value": "base_value",
             "pet_form_value": "forms",
-            "frost_total": "sum_shark_then_divide_by_frost_in_shark",
-            "browser_frost_total": "sum_per_item_frost_in_selection_order",
             "browser_shark_total": "sum_shark_in_selection_order",
             "display_rounding": "math_round_2dp_then_trim_zeros",
-            "decimal_frost_fields": ["frost_value_decimal", "frost_forms_decimal"],
-            "legacy_frost_fields": "source_number_division",
         },
         "counts": {**counts, "total": sum(counts.values())},
         **result,
-        "currency": {
-            "base": "Shark",
-            "units_per_shark": {"Shark": 1, "Frost": 1 / frost_in_shark},
-            "frost_in_shark": frost_in_shark,
-            "frost_reference_id": dragon["id"],
-            "frost_price_source": frost_provenance,
-        },
+        "currency": {"base": "Shark", "units_per_shark": {"Shark": 1}},
         "source": {
             "catalogue": CALCULATOR,
             "version": version,
@@ -379,23 +351,11 @@ def main() -> int:
                for token in args.allow_removal):
             raise ValueError("Invalid --allow-removal CATEGORY:ID")
         catalogue, scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
-        # Diagnostic only: raw source values are not independently verified and never published here.
-        dragons = [row for row in catalogue.get("pets", []) if isinstance(row, dict)
-                   and row.get("name") == "Frost Dragon" and row.get("type") == "pets"]
-        if len(dragons) == 1:
-            dragon = dragons[0]
-            raw_anchor = dragon.get("rvalue - fly&ride")
-            if isinstance(raw_anchor, (int, float)) and not isinstance(raw_anchor, bool) and math.isfinite(raw_anchor):
-                print(f"Source diagnostic (unverified): catalogue_version={catalogue.get('version')!r}; "
-                      f"Frost Dragon FR raw Shark={raw_anchor}; id={dragon.get('id')!r}", flush=True)
         reference_files = {}
         rules_asset, calculator_asset = verify_source(scripts, reference_files)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
         previous = strict_loads(args.output.read_bytes()) if args.output.exists() else {}
         flagged = anomalies(previous, snapshot, CATEGORIES.values())
-        old_rate = previous.get("currency", {}).get("frost_in_shark")
-        new_rate = snapshot["currency"]["frost_in_shark"]
-        rate_changed = old_rate is not None and old_rate != new_rate
         conflict = snapshot_conflict(previous, snapshot, CATEGORIES.values())
         removals = missing_items(previous, snapshot) - set(args.allow_removal)
         if removals:
@@ -403,8 +363,8 @@ def main() -> int:
             if (snapshot["source"]["version"] <= old_source.get("version", -1)
                     or snapshot["source"]["key"] == old_source.get("key")):
                 raise ValueError("Published IDs disappeared without a newer catalogue")
-        if flagged or rate_changed or conflict or removals:
-            print(f"Confirming {len(flagged)} unusual changes; rate={rate_changed}; same-version conflict={conflict}")
+        if flagged or conflict or removals:
+            print(f"Confirming {len(flagged)} unusual changes; same-version conflict={conflict}")
             if removals:
                 print(f"Confirming {len(removals)} item removals from the newer catalogue")
             again, again_scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}, revalidate=bool(removals)))
@@ -413,8 +373,7 @@ def main() -> int:
             before = price_map(snapshot, CATEGORIES.values())
             final_flags = anomalies(previous, confirmed, CATEGORIES.values())
             final_conflict = snapshot_conflict(previous, confirmed, CATEGORIES.values())
-            if (snapshot["currency"] != confirmed["currency"]
-                    or snapshot["source"]["version"] != confirmed["source"]["version"]
+            if (snapshot["source"]["version"] != confirmed["source"]["version"]
                     or snapshot["source"]["key"] != confirmed["source"]["key"]
                     or any(before.get(key) != value for key, value in final_flags.items())
                     or ((final_conflict or removals) and

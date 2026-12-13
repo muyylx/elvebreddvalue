@@ -4,7 +4,6 @@ Source price literals are retained; this module never rounds source prices or
 claims that a missing field has a verified value.
 """
 from decimal import Decimal, localcontext
-import math
 import unicodedata
 
 
@@ -60,22 +59,11 @@ def decimal_price(value):
     return result
 
 
-def frost_decimal(value, frost_in_shark):
-    """Supplementary decimal text; legacy numeric Frost still mirrors JS division."""
-    if value is None:
-        return None
-    return str(trade_totals([value], frost_in_shark)[1])
-
-
-def trade_totals(prices, frost_in_shark):
+def shark_total(prices):
     """Exact decimal arithmetic, without guessing the website's display rounding."""
     with localcontext() as ctx:
         ctx.prec = 50
-        total = sum((decimal_price(price) for price in prices), Decimal(0))
-        rate = decimal_price(frost_in_shark)
-        if not rate:
-            raise ValueError("Invalid Frost exchange rate")
-        return total, total / rate
+        return sum((decimal_price(price) for price in prices), Decimal(0))
 
 
 def verify_export(catalogue, snapshot, categories, forms):
@@ -84,9 +72,7 @@ def verify_export(catalogue, snapshot, categories, forms):
     actual = [item for category in categories for item in snapshot[category]]
     if len(actual) != len(originals) or {item["id"] for item in actual} != originals.keys():
         raise ValueError("Export ID coverage mismatch")
-    rate = snapshot["currency"]["frost_in_shark"]
-
-    def check(item, field, value, frost, meta):
+    def check(item, field, value, meta):
         source = originals[item["id"]]
         candidates = [field]
         if field.endswith(" - nopotion"):
@@ -99,25 +85,17 @@ def verify_export(catalogue, snapshot, categories, forms):
         status = "missing" if chosen is None else ("source" if chosen == field else "fallback")
         if meta["status"] != status:
             raise ValueError("Export provenance status mismatch")
-        if expected is None:
-            if frost is not None:
-                raise ValueError("Missing price was converted into a number")
-        else:
-            _, exact = trade_totals([expected], rate)
-            if frost is None or not math.isclose(frost, float(exact), rel_tol=1e-15, abs_tol=0):
-                raise ValueError("Frost conversion mismatch")
-
     for category in categories:
         if snapshot["counts"][category] != len(snapshot[category]):
             raise ValueError("Export category count mismatch")
         for item in snapshot[category]:
-            check(item, "rvalue - nopotion", item["base_value"], item["frost_value"], item["price_sources"]["base"])
+            check(item, "rvalue - nopotion", item["base_value"], item["price_sources"]["base"])
             if category == "pets":
                 # Current Cloudflare schema requires all 12 numeric forms.
                 if any(item.get("forms", {}).get(form) is None for form, _, _ in forms):
                     raise ValueError(f"Pet ID {item['id']} cannot be served by the current API: missing form")
                 for form, tier, potion in forms:
-                    check(item, f"{tier} - {potion}", item["forms"][form], item["frost_forms"][form],
+                    check(item, f"{tier} - {potion}", item["forms"][form],
                           item["price_sources"]["forms"][form])
     if snapshot["counts"]["total"] != len(actual):
         raise ValueError("Export total count mismatch")

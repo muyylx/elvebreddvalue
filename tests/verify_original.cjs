@@ -19,7 +19,7 @@ const context = vm.createContext({register:(a,id)=>{
   for(let i=0;i<a.length;i+=3){assert.equal(a[i+1],0);original[a[i]]=a[i+2];}
 }});
 vm.runInContext('('+src.slice(src.indexOf('e=>'))+')({s:register})',context,{timeout:1000});
-assert.equal(typeof original.U,'function');assert.equal(typeof original.I,'function');assert.equal(typeof original.O,'function');
+assert.equal(typeof original.U,'function');assert.equal(typeof original.I,'function');
 function pinnedFragment(file, pattern, expectedHash) {
   const fragment = file.match(pattern)?.[1];
   assert.ok(fragment, `Could not locate reviewed function: ${pattern}`);
@@ -31,14 +31,6 @@ const calculatorSource = fs.readFileSync(path.join(dir, 'calculator-module.js'),
 const tradeSource = fs.readFileSync(path.join(dir, 'trade-module.js'), 'utf8');
 const formatterSource = fs.readFileSync(path.join(dir, 'pricing-formatter-module.js'), 'utf8');
 
-const findFrostDragon = pinnedFragment(
-  calculatorSource, /=(?:\(0,[A-Za-z_$]+\.useMemo\))\((\(\)=>"Adopt Me"===tj&&tN\.find\(e=>"Frost Dragon"===e\.name\)\|\|null),\[tj,tN\]\)/,
-  '9ca55d0b17a86f9b6b8e5fbed9e5a7914a145b5ad20132b339b8dd4a384db2cc',
-);
-const convertFrost = pinnedFragment(
-  calculatorSource, /,d=("Adopt Me"===h\?c\/Math\.max\(1,s\|\|1\):c);return\{primaryValue:c,secondaryValue:d/,
-  '56d81ce307df8f2c419217e7b7ccab3a4229ca658dfec0ccec5b2ace5e49773d',
-);
 const reduceSide = pinnedFragment(
   tradeSource, /let ee=((?:\(e,t\))=>e\.reduce.*?),et=/s,
   '8d8cf3d6f43951aedd1c0bb1b99c1f0a437d6ab4a18bbfdcfa30573d2e58d447',
@@ -57,7 +49,6 @@ const formatterModule = pinnedFragment(
 );
 
 assert.match(calculatorSource, /\(0,eb\.U\)\(t,\(0,eb\.I\)\(t,r\),!1\)/);
-assert.match(calculatorSource, /s=\(0,eb\.O\)\(rs\)\|\|1,/);
 assert.match(tradeSource, /t\$=\(0,n\.useCallback\)\(e=>ee\(e,e_\),\[e_\]\)/);
 assert.match(tradeSource, /S=e\.i\(999984\)/);
 assert.match(tradeSource, /tF=\(0,n\.useCallback\)\(e=>\(0,S\.f\)\(e,u,tG\),\[u,tG\]\),tP=tF\(tB\),tV=tF\(tT\),tW=tF\(tA\)/);
@@ -66,8 +57,6 @@ function compile(source) {
   return vm.runInNewContext(source, Object.create(null), { timeout: 1000 });
 }
 const ui = {
-  frostDragon: compile(`(tj,tN)=>(${findFrostDragon})()`),
-  toFrost: compile(`(c,s,h)=>(${convertFrost})`),
   sum: compile(reduceSide),
   difference: compile(`(tB,tT)=>(${difference})`),
   direction: compile(`(tB,tT)=>(${direction})`),
@@ -79,22 +68,16 @@ const data=JSON.parse(fs.readFileSync(process.argv[3] || path.join(dir,'candidat
 const map=new Map(catalogue.pets.map(x=>[x.id,x]));
 const forms=['Normal','R','F','FR','N','NR','NF','NFR','M','MR','MF','MFR'];
 const flags=f=>({ride:f.includes('R')&&f!=='Normal',fly:f.includes('F'),neon:f.startsWith('N')&&f!=='Normal',mega:f.startsWith('M'),default:!(/^[NM]/.test(f)&&f!=='Normal')});
-const dragon = ui.frostDragon('Adopt Me', catalogue.pets);
-assert.ok(dragon, 'Could not locate Frost reference in original calculator');
-assert.equal(dragon.id, data.currency.frost_reference_id, 'Original Frost reference ID');
-const anchor = original.O(dragon);
-assert.equal(anchor, data.currency.frost_in_shark, 'Original Frost reference price');
-assert.equal(data.currency.units_per_shark.Shark, 1);
-assert.equal(data.currency.units_per_shark.Frost, ui.toFrost(1, anchor, 'Adopt Me'));
+assert.equal(data.schema_version, '3.0');
+assert.deepEqual(data.currency, { base: 'Shark', units_per_shark: { Shark: 1 } });
+assert.ok(Object.keys(data.calculation).every(key => !key.toLowerCase().includes('frost')));
 let checks=0, unknown=0, mismatch=0, cases=[], sourceUnknownZero=0, explicitZeros=0;
-let maxSharkAbs=0,maxSharkRel=0,maxFrostAbs=0,maxFrostRel=0;
+let maxSharkAbs=0,maxSharkRel=0;
 const unknownRecords=[], evidence=[];
 const categories={'pets':'pets','food':'food','pet wear':'accessories','gifts':'gifts','eggs':'eggs','strollers':'strollers','vehicles':'vehicles','toys':'toys','stickers':'stickers','other':'other'};
-const decimalDiff={pets:0,other:0,maxAbs:0};
 const fallback={pets:0,other:0};
-const poolNames=[];
 const pool=[];
-function check(item,row,form,base,converted,category){
+function check(item,row,form,base,category){
   const readFields = [];
   const traced = new Proxy(row, {
     get(target, key) {
@@ -109,18 +92,11 @@ function check(item,row,form,base,converted,category){
   const originalField = readFields[0] ?? null;
   checks++;
   const pet=category==='pets',meta=pet?item.price_sources.forms[form]:item.price_sources.base;
-  const decimal=pet?item.frost_forms_decimal[form]:item.frost_value_decimal;
   assert.equal(meta.field, originalField, `Original source field ${item.id} ${form}`);
-  const originalConverted=originalField===null?null:ui.toFrost(expected, anchor, 'Adopt Me');
   if(meta.status==='fallback')fallback[pet?'pets':'other']++;
-  if(base!==null){
-    assert.ok(typeof decimal==='string'&&Number.isFinite(Number(decimal)),'Invalid decimal Frost '+item.id+' '+form);
-    const delta=Math.abs(Number(decimal)-converted);
-    if(delta){decimalDiff[pet?'pets':'other']++;decimalDiff.maxAbs=Math.max(decimalDiff.maxAbs,delta);}
-  }else assert.equal(decimal,null);
   evidence.push({id:item.id,name:item.name,category,form,hidden:!!row.hidden,onlyRegular:!!row.onlyRegular,
-    original_base:expected??null,exported_base:base,original_converted:originalConverted,exported_converted:converted,
-    decimal_frost:decimal,provenance:meta,result:base===null?'unknown_not_zero':base===expected&&converted===originalConverted?'equal':'mismatch'});
+    original_base:expected??null,exported_base:base,provenance:meta,
+    result:base===null?'unknown_not_zero':base===expected?'equal':'mismatch'});
   if(base===null){
     unknown++;
     if(expected===0 && originalField===null)sourceUnknownZero++;
@@ -132,25 +108,17 @@ function check(item,row,form,base,converted,category){
       sourceFields:Object.fromEntries(selectedFields.map(k=>[k,row[k]??null]))});
     // Missing data is explicitly unavailable in the API even if UI uses zero.
     if(expected!==null&&expected!==undefined&&expected!==0){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected});}
-    assert.equal(converted,null);
     return;
   }
   assert.ok(originalField !== null, 'A missing source value was replaced by a number');
   if (expected === 0) explicitZeros++;
-  const expectedFrost=originalConverted;
-  assert.ok(Number.isFinite(expected)&&Number.isFinite(expectedFrost),'Original returned non-finite value '+item.id);
-  const sharkAbs=Math.abs(base-expected),frostAbs=Math.abs(converted-expectedFrost);
+  assert.ok(Number.isFinite(expected),'Original returned non-finite value '+item.id);
+  const sharkAbs=Math.abs(base-expected);
   maxSharkAbs=Math.max(maxSharkAbs,sharkAbs);
-  maxFrostAbs=Math.max(maxFrostAbs,frostAbs);
   maxSharkRel=Math.max(maxSharkRel,expected===0?0:sharkAbs/Math.abs(expected));
-  maxFrostRel=Math.max(maxFrostRel,expectedFrost===0?0:frostAbs/Math.abs(expectedFrost));
-  if(base!==expected||converted!==expectedFrost){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected,converted,expectedFrost,sharkAbs,frostAbs});}
+  if(base!==expected){mismatch++;if(cases.length<12)cases.push({id:item.id,name:item.name,form,base,expected,sharkAbs});}
   else if(!item.hidden&&!item.technical_placeholder){
-    pool.push({
-      published: { value: base, secondaryValue: converted },
-      original: { value: expected, secondaryValue: expectedFrost },
-    });
-    poolNames.push({id:item.id,name:item.name,form});
+    pool.push({ published: base, original: { value: expected } });
   }
 }
 const seen = new Set();
@@ -161,17 +129,18 @@ for(const cat of Object.keys(data.counts).filter(k=>k!=='total')){
     seen.add(x.id);
     const row=map.get(x.id);assert.ok(row,'Missing source ID');
     assert.equal(x.name,row.name,'Source name '+x.id);assert.equal(cat,categories[row.type],'Source category '+x.id);assert.equal(x.hidden,!!row.hidden,'Source visibility '+x.id);
-    if(cat==='pets'){assert.equal(!!row.onlyRegular,false,'Current contract does not support restricted forms');for(const f of forms)check(x,row,f,x.forms[f],x.frost_forms[f],cat);}
-    else check(x,row,'Normal',x.base_value,x.frost_value,cat);
+    assert.equal(x.price_unit, 'Shark');
+    assert.ok(Object.keys(x).every(key => !key.toLowerCase().startsWith('frost_')));
+    if(cat==='pets'){assert.equal(!!row.onlyRegular,false,'Current contract does not support restricted forms');for(const f of forms)check(x,row,f,x.forms[f],cat);}
+    else check(x,row,'Normal',x.base_value,cat);
   }
 }
 assert.equal(seen.size, data.counts.total, 'Published total count');
 assert.equal(seen.size, map.size, 'Original catalogue ID coverage');
 assert.equal(seen.size, catalogue.count, 'Original declared catalogue count');
-if(process.env.ITEM_REPORT)fs.writeFileSync(process.env.ITEM_REPORT,JSON.stringify({base:'Shark',converted:'Frost',records:evidence}));
-console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,explicitZeros,mismatch,examples:cases,anchor,maxSharkAbs,maxSharkRel,maxFrostAbs,maxFrostRel,unknownRecords,fallback,decimal_frost_number_differences:decimalDiff,special_fallback_pet_forms:evidence.filter(x=>[590,3350,3351].includes(x.id))}));
+if(process.env.ITEM_REPORT)fs.writeFileSync(process.env.ITEM_REPORT,JSON.stringify({base:'Shark',records:evidence}));
+console.log('ORIGINAL_ITEM_PARITY '+JSON.stringify({checks,unknown,sourceUnknownZero,explicitZeros,mismatch,examples:cases,maxSharkAbs,maxSharkRel,unknownRecords,fallback,special_fallback_pet_forms:evidence.filter(x=>[590,3350,3351].includes(x.id))}));
 assert.equal(mismatch,0,'Original Elvebredd per-item price/form differences');
-assert.equal(data.calculation.browser_frost_total, 'sum_per_item_frost_in_selection_order');
 assert.equal(data.calculation.browser_shark_total, 'sum_shark_in_selection_order');
 assert.equal(data.calculation.display_rounding, 'math_round_2dp_then_trim_zeros');
 
@@ -194,14 +163,9 @@ function random(n) {
   return (seed >>> 0) % n;
 }
 
-let sumThenDivideDifferences = 0;
-let sumThenDivideDisplayDifferences = 0;
-let maxOldAbs = 0;
-let maxOldRel = 0;
 let orderMismatch = 0;
 let maxOrderAbs = 0;
-let oldWorst = null;
-const sorted = pool.map((_, i) => i).sort((a, b) => pool[a].published.value - pool[b].published.value);
+const sorted = pool.map((_, i) => i).sort((a, b) => pool[a].published - pool[b].published);
 const min = sorted[0];
 const max = sorted.at(-1);
 for (let trade = 0; trade < 100000; trade++) {
@@ -217,32 +181,12 @@ for (let trade = 0; trade < 100000; trade++) {
     }
     const sourceRows = indices.map(index => pool[index].original);
     let shark = 0;
-    let frost = 0;
-    for (const index of indices) {
-      shark += pool[index].published.value;
-      frost += pool[index].published.secondaryValue;
-    }
+    for (const index of indices) shark += pool[index].published;
     const expectedShark = ui.sum(sourceRows, 'one');
-    const expectedFrost = ui.sum(sourceRows, 'two');
-    sides.push([shark, frost]);
-    originalSides.push([expectedShark, expectedFrost]);
+    sides.push(shark);
+    originalSides.push(expectedShark);
     assert.equal(shark, expectedShark, 'Unrounded Shark trade side');
-    assert.equal(frost, expectedFrost, 'Unrounded Frost trade side');
     assert.equal(clientDisplay(shark), ui.format(expectedShark, 'Adopt Me'), 'Displayed Shark trade side');
-    assert.equal(clientDisplay(frost), ui.format(expectedFrost, 'Adopt Me'), 'Displayed Frost trade side');
-
-    const alternate = shark / anchor;
-    if (alternate !== expectedFrost) {
-      sumThenDivideDifferences++;
-      if (clientDisplay(alternate) !== ui.format(expectedFrost, 'Adopt Me')) sumThenDivideDisplayDifferences++;
-      const abs = Math.abs(alternate - expectedFrost);
-      const rel = expectedFrost === 0 ? 0 : abs / Math.abs(expectedFrost);
-      if (abs > maxOldAbs) {
-        maxOldAbs = abs;
-        oldWorst = {items: indices.map(i => poolNames[i]), expected: expectedFrost, actual: alternate};
-      }
-      maxOldRel = Math.max(maxOldRel, rel);
-    }
 
     const reversed = ui.sum([...sourceRows].reverse(), 'one');
     if (reversed !== expectedShark) {
@@ -250,23 +194,19 @@ for (let trade = 0; trade < 100000; trade++) {
       maxOrderAbs = Math.max(maxOrderAbs, Math.abs(reversed - expectedShark));
     }
   }
-  for (const mode of [0, 1]) {
-    const left = sides[0][mode];
-    const right = sides[1][mode];
-    const expectedDifference = ui.difference(originalSides[0][mode], originalSides[1][mode]);
-    const expectedDirection = ui.direction(originalSides[0][mode], originalSides[1][mode]);
-    const actualDifference = Math.abs(left - right);
-    const actualDirection = left === right ? 'none' : left < right ? 'up' : 'down';
-    assert.equal(actualDifference, expectedDifference, 'Trade difference');
-    assert.equal(clientDisplay(actualDifference), ui.format(expectedDifference, 'Adopt Me'));
-    assert.equal(actualDirection, expectedDirection, 'Trade direction');
-  }
+  const [left, right] = sides;
+  const expectedDifference = ui.difference(...originalSides);
+  const expectedDirection = ui.direction(...originalSides);
+  const actualDifference = Math.abs(left - right);
+  const actualDirection = left === right ? 'none' : left < right ? 'up' : 'down';
+  assert.equal(actualDifference, expectedDifference, 'Trade difference');
+  assert.equal(clientDisplay(actualDifference), ui.format(expectedDifference, 'Adopt Me'));
+  assert.equal(actualDirection, expectedDirection, 'Trade direction');
 }
 
 console.log('ORIGINAL_TRADE_COMPONENTS ' + JSON.stringify({
-  trades: 100000, sides: 200000, modes: ['Shark', 'Frost'], rawSumMismatch: 0, rawFrostMismatch: 0,
+  trades: 100000, sides: 200000, modes: ['Shark'], rawSumMismatch: 0,
   displayMismatch: 0, sequentialBinary64TotalMismatch: 0, sideDifferenceMismatch: 0, directionMismatch: 0,
-  sumThenDivideDifferences, sumThenDivideDisplayDifferences, maxOldAbs, maxOldRel, oldWorst,
   orderMismatch, maxOrderAbs, maxNewAbs: 0, maxNewRel: 0,
-  scope: 'independent original item, Frost conversion, ordered Shark/Frost sum, display formatting, difference and arrow direction on public JS; catalog item values only',
+  scope: 'independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only',
 }));

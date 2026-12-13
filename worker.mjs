@@ -1,80 +1,89 @@
 // Versioned, read-only valuation API. No keys or account identifiers in source.
-const CONFIG = {amvgg:false, repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.2.0"};
-const CATS = ["pets","food","accessories","gifts","eggs","strollers","vehicles","toys","stickers",CONFIG.amvgg?"houses":"other"];
+const CONFIG = {repo:"elvebreddvalue", apiVersion:"1.0.1", workerVersion:"1.3.0"};
+const CATS = ["pets","food","accessories","gifts","eggs","strollers","vehicles","toys","stickers","other"];
 const FORMS = ["Normal","R","F","FR","N","NR","NF","NFR","M","MR","MF","MFR"];
-const PATHS = new Set(["/","/values","/v1/values","/v2/values",...(CONFIG.amvgg?[]:["/values.json"])]);
+const PATHS = new Set(["/","/values","/v1/values","/v2/values","/values.json"]);
 const LIMIT = 16*1024*1024, POLL_MS=6*60*1000, CHECK_FRESH_MS=3*3600*1000, MAX_AGE_MS=24*3600*1000;
-const KEY = "last-good";
+const LEGACY_SCHEMA = "2.1", SHARK_SCHEMA = "3.0";
+const LEGACY_KEY = "last-good", SHARK_KEY = "last-good:shark-v3";
 const H = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"Authorization, X-API-Key, If-None-Match","Access-Control-Expose-Headers":"ETag, X-Data-Fetched-At, X-Record-Count, X-Response-Time-Ms, X-API-Version, X-Worker-Version, X-Source-Updated-At, X-Data-Status, X-Data-Checked-At, X-Data-Updated-At, X-Data-Age-Seconds, X-Backup-Age-Seconds, X-Price-Revision, X-Metadata-Revision, X-Schema-Version, X-Formula-Version","X-API-Version":CONFIG.apiVersion,"X-Worker-Version":CONFIG.workerVersion};
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{...H,...headers}});
 const price=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
 const near=(a,b)=>price(a)&&price(b)&&(a===b||Math.abs(a-b)<=Math.max(Math.abs(a),Math.abs(b))*1e-13);
 const decimal=(v)=>typeof v==="string"&&v.length<=128&&/^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&price(Number(v));
 const equal=(a,b)=>{if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;};
-function rideDisplay(value,rate){
-  let v=value*rate;
-  if(v>0&&v<0.025)return Number(v.toFixed(Math.min(6,Math.max(2,Math.ceil(-Math.log10(v))+1))));
-  return Number((Math.round(v*20)/20).toFixed(2));
+const alternateCurrencyKey=/(?:^|_)(?:frost|baseless|ride_potion)(?:$|_)/i;
+function hasAlternateCurrency(value){
+  if(!value||typeof value!=="object")return false;
+  if(Array.isArray(value))return value.some(hasAlternateCurrency);
+  return Object.entries(value).some(([key,child])=>alternateCurrencyKey.test(key)||hasAlternateCurrency(child));
 }
+const onlyShark=value=>value?.meta?.schema_version===SHARK_SCHEMA;
 function validate(d){
   if(!d||typeof d!=="object"||!d.counts||!d.currency)return false;
   const checked=Date.parse(d.checked_at??d.updated_at),updated=Date.parse(d.updated_at),changed=Date.parse(d.data_updated_at??d.updated_at);
   if(![checked,updated,changed].every(Number.isFinite)||checked!==updated||changed>checked||checked>Date.now()+120000)return false;
-  const c=d.currency,r=CONFIG.amvgg?c.units_per_baseless:c.units_per_shark;
-  if(!r||!price(r.Frost)||r.Frost<=0)return false;
-  if(CONFIG.amvgg){
-    if(c.base!=="Baseless"||r.Baseless!==1||!price(r["Ride Potion"])||r["Ride Potion"]<=0||!price(c.frost_in_baseless)||c.frost_in_baseless<=0||Math.abs(c.frost_in_baseless*r.Frost-1)>1e-8)return false;
-  }else if(c.base!=="Shark"||r.Shark!==1||!price(c.frost_in_shark)||c.frost_in_shark<1||Math.abs(c.frost_in_shark*r.Frost-1)>1e-8)return false;
+  const sharkOnly=d.schema_version===SHARK_SCHEMA,c=d.currency,r=c.units_per_shark;
+  if(c.base!=="Shark"||r?.Shark!==1)return false;
+  if(sharkOnly){
+    if(Object.keys(c).length!==2||Object.keys(r).length!==1||hasAlternateCurrency(d))return false;
+  }else if(d.schema_version!==LEGACY_SCHEMA||!price(r.Frost)||r.Frost<=0||
+    !price(c.frost_in_shark)||c.frost_in_shark<1||Math.abs(c.frost_in_shark*r.Frost-1)>1e-8)return false;
   if(!Number.isSafeInteger(d.counts.total)||d.counts.total<=0||Object.keys(d.counts).length!==CATS.length+1||Object.keys(d.counts).some(k=>k!=="total"&&!CATS.includes(k)))return false;
   const seen=new Set();let total=0,reference=null;
-  const conversion=(a,b,dec,meta)=>{
+  const legacyConversion=(a,b,dec,meta)=>{
     if(a===null||b===null)return a===null&&b===null&&(dec===undefined||dec===null);
     if(!price(a)||!price(b))return false;
-    const expected=CONFIG.amvgg?rideDisplay(a,r["Ride Potion"]):a/c.frost_in_shark;
+    const expected=a/c.frost_in_shark;
     if(b!==expected)return false;
     if(dec!==undefined&&(!decimal(dec)||!near(Number(dec),expected)))return false;
     if(meta?.source_decimal!==undefined&&(!decimal(meta.source_decimal)||!near(Number(meta.source_decimal),a)))return false;
     return true;
   };
+  const validSourceDecimal=(value,meta)=>meta?.source_decimal===undefined||
+    (decimal(meta.source_decimal)&&Number(meta.source_decimal)===value);
   for(const k of CATS){
     const rows=d[k],n=d.counts[k];if(!Array.isArray(rows)||!Number.isSafeInteger(n)||n<=0||rows.length!==n)return false;
     total+=n;
     for(const x of rows){
-      if(!x||typeof x.name!=="string"||!x.name.trim()||seen.has(x.id)||x.price_unit!==(CONFIG.amvgg?"Value":"Shark"))return false;
-      if(CONFIG.amvgg?(typeof x.id!=="string"||!x.id.trim()):(!Number.isSafeInteger(x.id)||x.id<0))return false;
+      if(!x||typeof x.name!=="string"||!x.name.trim()||seen.has(x.id)||x.price_unit!=="Shark")return false;
+      if(!Number.isSafeInteger(x.id)||x.id<0)return false;
       seen.add(x.id);
-      const display=CONFIG.amvgg?x.ride_potion_value:x.frost_value;
-      if((CONFIG.amvgg||k==="pets")&&(!price(x.base_value)||!price(display)))return false;
-      if(!conversion(x.base_value,display,CONFIG.amvgg?undefined:x.frost_value_decimal,x.price_sources?.base))return false;
+      if(!price(x.base_value)&&!(k!=="pets"&&x.base_value===null))return false;
+      if(sharkOnly?!validSourceDecimal(x.base_value,x.price_sources?.base):
+        !legacyConversion(x.base_value,x.frost_value,x.frost_value_decimal,x.price_sources?.base))return false;
       if(k==="pets"){
-        const other=CONFIG.amvgg?x.ride_potion_forms:x.frost_forms;
-        if(!x.forms||!other||Object.keys(x.forms).length!==FORMS.length||Object.keys(other).length!==FORMS.length||x.forms.Normal!==x.base_value||other.Normal!==display)return false;
+        if(!x.forms||Object.keys(x.forms).length!==FORMS.length||x.forms.Normal!==x.base_value)return false;
+        if(!sharkOnly&&(!x.frost_forms||Object.keys(x.frost_forms).length!==FORMS.length||
+          x.frost_forms.Normal!==x.frost_value))return false;
         for(const f of FORMS){
-          if(!price(x.forms[f])||!price(other[f])||!conversion(x.forms[f],other[f],CONFIG.amvgg?undefined:x.frost_forms_decimal?.[f],x.price_sources?.forms?.[f]))return false;
+          if(!price(x.forms[f]))return false;
+          if(sharkOnly?!validSourceDecimal(x.forms[f],x.price_sources?.forms?.[f]):
+            !legacyConversion(x.forms[f],x.frost_forms[f],x.frost_forms_decimal?.[f],x.price_sources?.forms?.[f]))return false;
           if(x.exact_forms_decimal!==undefined&&(!decimal(x.exact_forms_decimal?.[f])||!near(Number(x.exact_forms_decimal[f]),x.forms[f])))return false;
         }
-        if(!CONFIG.amvgg&&x.frost_forms_decimal!==undefined&&Object.keys(x.frost_forms_decimal).length!==FORMS.length)return false;
-        if(!CONFIG.amvgg&&x.id===c.frost_reference_id)reference=x;
+        if(!sharkOnly&&x.frost_forms_decimal!==undefined&&Object.keys(x.frost_forms_decimal).length!==FORMS.length)return false;
+        if(!sharkOnly&&x.id===c.frost_reference_id)reference=x;
       }
     }
   }
-  if(!CONFIG.amvgg&&(!reference||reference.name!=="Frost Dragon"||reference.hidden||reference.forms.FR!==c.frost_in_shark))return false;
+  if(!sharkOnly&&(!reference||reference.name!=="Frost Dragon"||reference.hidden||reference.forms.FR!==c.frost_in_shark))return false;
   return total===d.counts.total;
 }
 const digest=async(bytes)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
 // Sort object keys, preserving array order (catalogue order is meaningful).
 const canonical=value=>JSON.stringify(value,(_,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const hex=value=>digest(new TextEncoder().encode(canonical(value)));
-const PRICE_FIELDS=new Set(["base_value","forms","ride_potion_value","ride_potion_forms","frost_value","frost_forms","frost_value_decimal","frost_forms_decimal","exact_forms_decimal"]);
+const PRICE_FIELDS=new Set(["base_value","forms","frost_value","frost_forms","frost_value_decimal","frost_forms_decimal","exact_forms_decimal"]);
 async function prepare(bytes,fetchedAt,upstreamEtag){
   bytes=new Uint8Array(bytes);
   if(bytes.byteLength>LIMIT)throw new Error("SOURCE_TOO_LARGE");
   let d;try{d=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{throw new Error("INVALID_JSON");}
   if(!validate(d))throw new Error("INVALID_SCHEMA");
   const {updated_at,checked_at,data_updated_at,...semantic}=d;
-  const metadata={},prices={currency:CONFIG.amvgg?{rates:d.currency.units_per_baseless,anchor:d.currency.frost_in_baseless}:{rates:d.currency.units_per_shark,anchor:d.currency.frost_in_shark,source_decimal:d.currency.frost_price_source?.source_decimal}};
+  const metadata={},prices={currency:{rates:d.currency.units_per_shark,anchor:d.currency.frost_in_shark,source_decimal:d.currency.frost_price_source?.source_decimal}};
   for(const [k,v] of Object.entries(semantic)){
-    if(k==="currency"){metadata[k]=Object.fromEntries(Object.entries(v).filter(([key])=>!["units_per_shark","units_per_baseless","frost_in_shark","frost_in_baseless"].includes(key)));continue;}
+    if(k==="currency"){metadata[k]=Object.fromEntries(Object.entries(v).filter(([key])=>!["units_per_shark","frost_in_shark"].includes(key)));continue;}
     if(!CATS.includes(k)){metadata[k]=v;continue;}
     metadata[k]=v.map(x=>Object.fromEntries(Object.entries(x).filter(([key])=>!PRICE_FIELDS.has(key))));
     prices[k]=v.map(x=>({id:x.id,...Object.fromEntries(Object.entries(x).filter(([key])=>PRICE_FIELDS.has(key))),source_decimal:x.price_sources?.base?.source_decimal,form_source_decimals:x.price_sources?.forms?Object.fromEntries(Object.entries(x.price_sources.forms).filter(([,m])=>m.source_decimal!==undefined).map(([f,m])=>[f,m.source_decimal])):undefined}));
@@ -92,7 +101,7 @@ async function restore(bytes,meta){
     !Number.isSafeInteger(meta.count)||meta.count<=0||
     ![meta.fetched_at,meta.checked_at,meta.updated_at,meta.data_updated_at].every(v=>typeof v==="string"&&Number.isFinite(Date.parse(v))&&Date.parse(v)<=Date.now()+120000)||
     Date.parse(meta.updated_at)!==Date.parse(meta.checked_at)||Date.parse(meta.data_updated_at)>Date.parse(meta.checked_at)||
-    typeof meta.schema_version!=="string"||typeof meta.formula_version!=="string"||
+    ![LEGACY_SCHEMA,SHARK_SCHEMA].includes(meta.schema_version)||typeof meta.formula_version!=="string"||
     !bytes||bytes.byteLength===0||bytes.byteLength>LIMIT)return null;
   const body=new Uint8Array(bytes);
   if(await digest(body)!==meta.body_sha256)throw new Error("BACKUP_DIGEST_MISMATCH");
@@ -102,6 +111,7 @@ function age(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.checked_
 function fetchedAge(meta,now=Date.now()){return Math.max(0,now-Date.parse(meta.fetched_at));}
 function rollback(next,prev){
   if(!prev)return false;
+  if(onlyShark(prev)&&!onlyShark(next))return true;
   const a=Date.parse(next.meta.checked_at),b=Date.parse(prev.meta.checked_at);
   return a<b||(a===b&&next.meta.etag!==prev.meta.etag)||
     (Number.isSafeInteger(next.meta.source_version)&&Number.isSafeInteger(prev.meta.source_version)&&next.meta.source_version<prev.meta.source_version);
@@ -128,14 +138,24 @@ function output(req,current,status,start){
 }
 export function createWorker(){
   let memo=null,readAt=0,pending=null,pendingScheduled=null,failures=0,retryAt=0,lastFailure=null;
+  let sharkOnly=false;
+  function selectShark(){
+    sharkOnly=true;
+    if(!onlyShark(memo))memo=null;
+  }
   async function stored(env,force=false){
     if(!force&&memo&&Date.now()-readAt<30000)return memo;
     if(env.VALUES_BACKUP){
       try{
-        const old=await env.VALUES_BACKUP.getWithMetadata(KEY,{type:"arrayBuffer"});
+        const shark=await env.VALUES_BACKUP.getWithMetadata(SHARK_KEY,{type:"arrayBuffer"});
+        const hasShark=shark.value!=null||shark.metadata!=null;
+        if(hasShark)selectShark();
+        const old=hasShark||sharkOnly?shark:
+          await env.VALUES_BACKUP.getWithMetadata(LEGACY_KEY,{type:"arrayBuffer"});
         if(old.value&&old.metadata&&Number.isFinite(Date.parse(old.metadata.fetched_at))){
           const saved=await restore(old.value,old.metadata)??(old.metadata.cache_format===2?await prepare(old.value,old.metadata.fetched_at,old.metadata.upstream_etag):null);
-          if(!saved)throw new Error("INVALID_BACKUP_METADATA");
+          if(!saved||(sharkOnly&&!onlyShark(saved)))throw new Error("INVALID_BACKUP_METADATA");
+          if(onlyShark(saved))selectShark();
           if(!rollback(saved,memo)&&(!memo||Date.parse(saved.meta.checked_at)>Date.parse(memo.meta.checked_at)||Date.parse(saved.meta.fetched_at)>=Date.parse(memo.meta.fetched_at)))memo=saved;
         }
       }catch(e){console.warn("Backup read failed",String(e?.message||e).slice(0,120));}
@@ -149,11 +169,12 @@ export function createWorker(){
       ["https://raw.githubusercontent.com/muyylx/"+CONFIG.repo+"/main/values.json","application/json",true],
       ["https://api.github.com/repos/muyylx/"+CONFIG.repo+"/contents/values.json?ref=main","application/vnd.github.raw+json",false]
     ]){
-      try{const x=await readSource(url,accept,prior,conditional);if(rollback(x,prior)||rollback(x,memo))throw new Error("SOURCE_ROLLBACK");result=x;break;}
+      try{const x=await readSource(url,accept,prior,conditional);if((sharkOnly&&!onlyShark(x))||rollback(x,prior)||rollback(x,memo))throw new Error("SOURCE_ROLLBACK");result=x;break;}
       catch(e){last=e;}
     }
     if(!result)throw last??new Error("SOURCE_NETWORK_ERROR");
     if(rollback(result,memo))throw new Error("SOURCE_ROLLBACK");
+    if(onlyShark(result))selectShark();
     // Publish a valid fresh result in memory even if persistence fails.
     memo=result;readAt=Date.now();failures=0;retryAt=0;lastFailure=null;
     if(persist&&env.VALUES_BACKUP){
@@ -161,10 +182,11 @@ export function createWorker(){
         // A final read catches visible newer generations. KV is eventually
         // consistent; this is not a cross-isolate compare-and-swap.
         const visible=await stored(env,true);
-        if(rollback(result,visible))throw new Error("SOURCE_ROLLBACK");
-        await env.VALUES_BACKUP.put(KEY,result.bytes,{metadata:result.meta});
+        if((sharkOnly&&!onlyShark(result))||rollback(result,visible))throw new Error("SOURCE_ROLLBACK");
+        await env.VALUES_BACKUP.put(onlyShark(result)?SHARK_KEY:LEGACY_KEY,result.bytes,{metadata:result.meta});
       }catch(e){console.warn("Backup write failed",String(e?.message||e).slice(0,120));}
     }
+    if(!memo)throw new Error("SOURCE_ROLLBACK");
     return memo;
   }
   function load(env,persist=false){
@@ -190,16 +212,19 @@ export function createWorker(){
       const key=req.headers.get("X-API-Key")||req.headers.get("Authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
       if(!equal(key,env.API_KEY))return json({error:"Unauthorized"},401);
       let saved=await stored(env);
+      if(sharkOnly&&!onlyShark(saved))saved=null;
       if(saved&&age(saved.meta)<=MAX_AGE_MS&&fetchedAge(saved.meta)<=POLL_MS)
         return output(req,saved,age(saved.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
       let failure;
       try{
         if(Date.now()<retryAt)throw lastFailure??new Error("SOURCE_NETWORK_ERROR");
         const fresh=await load(env);
+        if(sharkOnly&&!onlyShark(fresh))throw new Error("SOURCE_ROLLBACK");
         if(age(fresh.meta)<=MAX_AGE_MS)return output(req,fresh,age(fresh.meta)<=CHECK_FRESH_MS?"fresh":"stale",start);
         failure=new Error("STALE_EXPIRED");
       }catch(e){failure=e;}
       saved=memo??saved;
+      if(sharkOnly&&!onlyShark(saved))saved=null;
       if(saved&&age(saved.meta)<=MAX_AGE_MS)return output(req,saved,"stale",start);
       if(saved&&age(saved.meta)>MAX_AGE_MS)return json({error:"Price source unavailable",code:"STALE_EXPIRED"},503,{"X-Data-Status":"expired","X-Data-Age-Seconds":String(Math.floor(age(saved.meta)/1000)),"X-Backup-Age-Seconds":String(Math.floor(fetchedAge(saved.meta)/1000))});
       const code=String(failure?.message||"SOURCE_NETWORK_ERROR");

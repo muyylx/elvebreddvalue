@@ -1,7 +1,7 @@
 import unittest
 from decimal import Decimal
 from scraper import shark_price_source, validate_update, CATEGORIES, missing_items
-from valuation import annotate_matching, trade_totals, verify_export
+from valuation import annotate_matching, shark_total, verify_export
 
 
 class IntegrityTests(unittest.TestCase):
@@ -45,14 +45,11 @@ class IntegrityTests(unittest.TestCase):
             validate_update(before, after)
         validate_update(before, after, {"toys:1"})
 
-    def test_decimal_trade_totals(self):
-        shark, frost = trade_totals([0.1] * 18, 327)
-        self.assertEqual(shark, Decimal("1.8"))
-        self.assertAlmostEqual(float(frost), 1.8 / 327, places=16)
-        self.assertEqual(trade_totals([327], 327), (Decimal(327), Decimal(1)))
+    def test_decimal_shark_total(self):
+        self.assertEqual(shark_total([0.1] * 18), Decimal("1.8"))
         with self.assertRaises(ValueError):
-            trade_totals([None], 327)
-        self.assertEqual(trade_totals([0], 327), (Decimal(0), Decimal(0)))
+            shark_total([None])
+        self.assertEqual(shark_total([0]), Decimal(0))
 
     def test_matching_keeps_duplicates_and_hidden_records(self):
         rows = [
@@ -75,9 +72,8 @@ class IntegrityTests(unittest.TestCase):
 
     def test_raw_export_check_detects_changed_price(self):
         source = {"pets": [{"id": 1, "rvalue": 0}]}
-        snapshot = {"currency": {"frost_in_shark": 327},
-                    "counts": {"food": 1, "total": 1},
-                    "food": [{"id": 1, "base_value": 0, "frost_value": 0,
+        snapshot = {"counts": {"food": 1, "total": 1},
+                    "food": [{"id": 1, "base_value": 0,
                               "price_sources": {"base": {"field": "rvalue", "status": "fallback"}}}]}
         verify_export(source, snapshot, ["food"], [])
         snapshot["food"][0]["base_value"] = 1
@@ -107,24 +103,27 @@ class PublicationGuardTests(unittest.TestCase):
             new = {"food": [{"id": 1, "base_value": value}]}
             self.assertEqual(bool(anomalies(old, new, ["food"])), expected)
 
-    def test_frost_reference_and_schema(self):
+    def test_shark_only_schema(self):
         from copy import deepcopy
         from integrity import validate_snapshot
         now = "2026-01-01T00:00:00+00:00"
         forms = {"Normal": 300, "FR": 327}
         row = {"id": 170, "name": "Frost Dragon", "hidden": False, "price_unit": "Shark",
-               "base_value": 300, "frost_value": 300/327,
-               "forms": forms, "frost_forms": {key: value/327 for key, value in forms.items()}}
+               "base_value": 300, "forms": forms}
         snapshot = {"updated_at": now, "checked_at": now, "data_updated_at": now,
+                    "schema_version": "3.0",
                     "counts": {"pets": 1, "total": 1}, "pets": [row],
-                    "currency": {"base": "Shark", "units_per_shark": {"Shark": 1, "Frost": 1/327},
-                                 "frost_in_shark": 327, "frost_reference_id": 170}}
+                    "currency": {"base": "Shark", "units_per_shark": {"Shark": 1}}}
         self.assertTrue(validate_snapshot(snapshot, ["pets"], ["Normal", "FR"]))
-        for field, value in (("base_value", 1), ("price_unit", "Frost"), ("forms", {"Normal": 300})):
+        for field, value in (("base_value", 1), ("price_unit", "Frost"), ("forms", {"Normal": 300}),
+                             ("frost_value", 300 / 327), ("ride_potion_forms", forms)):
             invalid = deepcopy(snapshot)
             invalid["pets"][0][field] = value
             with self.assertRaises(ValueError):
                 validate_snapshot(invalid, ["pets"], ["Normal", "FR"])
+        snapshot["currency"]["units_per_shark"]["Frost"] = 1 / 327
+        with self.assertRaisesRegex(ValueError, "Expected only Shark"):
+            validate_snapshot(snapshot, ["pets"], ["Normal", "FR"])
 
 class ExtendedIntegrityTests(unittest.TestCase):
     def test_punctuation_candidates_and_availability(self):
@@ -140,12 +139,6 @@ class ExtendedIntegrityTests(unittest.TestCase):
         self.assertFalse(rows[1]["auto_name_matchable"])
         self.assertEqual(rows[0]["loose_match_candidate_ids"], [1, 2])
         self.assertFalse(rows[0]["match_ambiguous"])
-
-    def test_decimal_frost(self):
-        from valuation import frost_decimal
-        self.assertIsNone(frost_decimal(None, 327))
-        self.assertEqual(Decimal(frost_decimal(327, 327)), Decimal(1))
-        self.assertEqual(Decimal(frost_decimal(0.9, 3)), Decimal("0.3"))
 
     def test_mass_shift(self):
         from integrity import anomalies
@@ -176,15 +169,14 @@ class ExtendedIntegrityTests(unittest.TestCase):
 
 class LiteralAndCategoryTests(unittest.TestCase):
     def test_source_lexeme_and_decimal_verification(self):
-        from integrity import strict_loads, validate_decimal_conversion
-        from valuation import frost_decimal
+        from integrity import strict_loads, validate_source_price
         row = strict_loads('{"x":0.1234567890123456789}', preserve_literals=True)
         value, meta = shark_price_source(row, "x")
         self.assertEqual(meta["source_decimal"], "0.1234567890123456789")
-        self.assertEqual(frost_decimal(value, 1), "0.1234567890123456789")
-        validate_decimal_conversion(value, "0.1234567890123456789", 1, meta)
+        self.assertEqual(shark_total([value]), Decimal("0.1234567890123456789"))
+        validate_source_price(value, meta)
         with self.assertRaises(ValueError):
-            validate_decimal_conversion(value, "0.12", 1, meta)
+            validate_source_price(value, {"source_decimal": "0.12"})
 
     def test_technical_placeholder_is_not_trade_item(self):
         rows = [{"id": 2660, "name": "Add", "hidden": False, "base_value": 0}]

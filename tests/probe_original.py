@@ -24,7 +24,7 @@ def main():
     (directory / "candidate.json").write_text(json.dumps(candidate, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
     calc = fetch(BASE_URL + calculator, {"application/javascript", "text/javascript"})
     print("Calculator asset SHA256:", hashlib.sha256(calc).hexdigest())
-    for pattern in (rb'\(0,g\.U\)\(t,\(0,g\.I\)\(t,r\),!1\)', rb'primaryValue:c,secondaryValue:u'):
+    for pattern in (rb'\(0,eb\.U\)\(t,\(0,eb\.I\)\(t,r\),!1\)', rb'primaryValue:c'):
         hit = re.search(pattern, calc)
         if hit:
             print("Call-site context:", calc[max(0,hit.start()-130):hit.end()+100].decode("utf8", errors="replace"))

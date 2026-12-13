@@ -3,20 +3,50 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createWorker} from '../worker.mjs';
 
-const fixture=JSON.parse(readFileSync(process.env.CANDIDATE_JSON||'values.json','utf8'));
-const encoder=new TextEncoder();
 const clone=x=>JSON.parse(JSON.stringify(x));
+const source=JSON.parse(readFileSync(process.env.CANDIDATE_JSON||'values.json','utf8'));
+const categories=Object.keys(source.counts).filter(k=>k!=='total');
+function sharkFixture(data){
+  if(data.schema_version==='3.0')return data;
+  const shark=clone(data);
+  shark.schema_version='3.0';
+  shark.currency={base:'Shark',units_per_shark:{Shark:1}};
+  for(const key of Object.keys(shark.calculation??{}))if(/frost/i.test(key))delete shark.calculation[key];
+  for(const cat of categories){
+    for(const row of shark[cat]){
+      for(const key of Object.keys(row))if(key.startsWith('frost_'))delete row[key];
+    }
+  }
+  return shark;
+}
+function legacyFixture(data){
+  if(data.schema_version==='2.1')return clone(data);
+  const legacy=clone(data),dragon=legacy.pets.find(x=>x.name==='Frost Dragon'&&!x.hidden);
+  const rate=dragon.forms.FR;
+  legacy.schema_version='2.1';
+  legacy.currency={base:'Shark',units_per_shark:{Shark:1,Frost:1/rate},frost_in_shark:rate,frost_reference_id:dragon.id};
+  for(const cat of categories){
+    for(const row of legacy[cat]){
+      row.frost_value=row.base_value===null?null:row.base_value/rate;
+      if(row.forms)row.frost_forms=Object.fromEntries(Object.entries(row.forms).map(([form,value])=>[form,value/rate]));
+    }
+  }
+  return legacy;
+}
+const fixture=sharkFixture(source);
+const legacyKey="last-good",sharkKey="last-good:shark-v3";
 const stamp=(data,ms=Date.now())=>{const t=new Date(ms).toISOString();data.updated_at=t;data.checked_at=t;data.data_updated_at=t;return data;};
 const req=(headers={},method='GET',path='/values')=>new Request('https://example.invalid'+path,{method,headers:{'X-API-Key':'test-only',...headers}});
 function kv(){
-  let value=null,metadata=null,failWrite=false;
+  const records=new Map();
+  let failWrite=false;
   return {
-    async getWithMetadata(){return {value,metadata};},
-    async put(key,bytes,opts){if(failWrite)throw new Error('KV_WRITE_FAILURE');value=bytes.slice().buffer;metadata=clone(opts.metadata);},
+    async getWithMetadata(key=sharkKey){return records.get(key)??{value:null,metadata:null};},
+    async put(key,bytes,opts){if(failWrite)throw new Error('KV_WRITE_FAILURE');records.set(key,{value:bytes.slice().buffer,metadata:clone(opts.metadata)});},
     fail(){failWrite=true;},
-    corrupt(){const bytes=new Uint8Array(value);bytes[0]^=1;},
-    inspect(){return metadata;},
-    age(ms){metadata.fetched_at=new Date(Date.now()-ms).toISOString();}
+    corrupt(key=sharkKey){const bytes=new Uint8Array(records.get(key).value);bytes[0]^=1;},
+    inspect(key=sharkKey){return records.get(key)?.metadata;},
+    age(ms,key=sharkKey){records.get(key).metadata.fetched_at=new Date(Date.now()-ms).toISOString();}
   };
 }
 async function cron(w,env){let task;await w.scheduled({},env,{waitUntil(p){task=p;}});await task;}
@@ -35,7 +65,8 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     const before=calls;
     const a=await w.fetch(req(),env);
     assert.equal(a.status,200);assert.equal(a.headers.get('X-Record-Count'),String(d.counts.total));
-    assert.equal(a.headers.get('X-Data-Status'),'fresh');assert.equal((await a.json()).counts.total,d.counts.total);
+    assert.equal(a.headers.get('X-Data-Status'),'fresh');assert.equal(a.headers.get('X-Schema-Version'),'3.0');
+    assert.equal((await a.json()).counts.total,d.counts.total);
     assert.equal(calls,before,'fresh backup must avoid upstream request');
     const tag=a.headers.get('ETag'),pr=a.headers.get('X-Price-Revision'),mr=a.headers.get('X-Metadata-Revision');
     assert.ok(tag&&pr&&mr);
@@ -48,10 +79,11 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     const c=await w.fetch(req({'If-None-Match':tag}),env);assert.equal(c.status,304);assert.equal(c.headers.get('X-Data-Checked-At'),d.checked_at);assert.equal(c.headers.get('X-Price-Revision'),pr);
     const good=clone(d);
     const invalidRate=clone(good);
-    invalidRate.currency.frost_in_shark=good.currency.frost_in_shark*2;
-    invalidRate.currency.units_per_shark.Frost=1/invalidRate.currency.frost_in_shark;
+    invalidRate.currency.units_per_shark.Frost=1/327;
     d=invalidRate;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);
-    d=clone(good);d.pets[0].forms.R+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
+    d=clone(good);d.food[0].frost_value=null;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);
+    d=clone(good);d.pets[0].forms.R=null;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);
+    d=clone(good);d.pets[0].forms.Normal+=1;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Duplicate an ID across categories without changing numeric data.
     const bad=clone(good);bad.food[0].id=bad.pets[0].id;d=bad;await assert.rejects(cron(w,env),/INVALID_SCHEMA/);d=good;
     // Older, otherwise valid snapshot is not served or written.
@@ -70,6 +102,57 @@ test('real catalogue, conditional requests, revision stability, validation, fall
     // Old backup itself is not eligible after the maximum verification age.
     mode='ok';d=stamp(clone(good),Date.now()-25*3600000);const old={API_KEY:'test-only',VALUES_BACKUP:kv()};await cron(createWorker(),old);mode='down';
     const expired=await createWorker().fetch(req(),old);assert.equal(expired.status,503);assert.equal(expired.headers.get('X-Data-Status'),'expired');
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('Shark-only data supersedes legacy and remains selected across isolates',async()=>{
+  const originalFetch=globalThis.fetch,backup=kv(),env={API_KEY:'test-only',VALUES_BACKUP:backup};
+  const worker=createWorker();
+  const legacy=stamp(legacyFixture(source),Date.now()-2000);
+  const shark=stamp(clone(fixture),Date.now()-1000);
+  let body=legacy;
+  globalThis.fetch=async()=>new Response(JSON.stringify(body));
+  try{
+    await cron(worker,env);
+    assert.equal(backup.inspect(legacyKey).schema_version,'2.1');
+    assert.equal(backup.inspect(sharkKey),undefined);
+    const before=await worker.fetch(req(),env);
+    assert.equal(before.headers.get('X-Schema-Version'),'2.1');
+    assert.ok((await before.json()).currency.units_per_shark.Frost);
+
+    body=shark;await cron(worker,env);
+    const after=await worker.fetch(req(),env);
+    assert.equal(after.headers.get('X-Schema-Version'),'3.0');
+    assert.notEqual(after.headers.get('ETag'),before.headers.get('ETag'));
+    assert.deepEqual((await after.json()).currency,{base:'Shark',units_per_shark:{Shark:1}});
+    assert.equal(backup.inspect(sharkKey).schema_version,'3.0');
+    assert.equal(backup.inspect(legacyKey).schema_version,'2.1');
+
+    body=stamp(clone(legacy),Date.now());
+    await assert.rejects(cron(worker,env),/SOURCE_ROLLBACK/);
+    backup.age(7*60000,sharkKey);
+    const cold=await createWorker().fetch(req(),env);
+    assert.equal(cold.headers.get('X-Schema-Version'),'3.0');
+    assert.equal(cold.headers.get('X-Data-Status'),'stale');
+    assert.deepEqual((await cold.json()).currency,{base:'Shark',units_per_shark:{Shark:1}});
+
+    backup.corrupt(sharkKey);
+    const invalid=await createWorker().fetch(req(),env);
+    assert.equal(invalid.status,502);
+    assert.equal((await invalid.json()).code,'SOURCE_ROLLBACK');
+
+    // The first KV read can miss the new key during propagation. Once a
+    // refresh detects it, a legacy snapshot already read by this request
+    // cannot be used as the error fallback.
+    backup.age(7*60000,legacyKey);
+    let sharkReads=0;
+    const delayedBackup={...backup,async getWithMetadata(key){
+      if(key===sharkKey&&++sharkReads===1)return {value:null,metadata:null};
+      return backup.getWithMetadata(key);
+    }};
+    const catchup=await createWorker().fetch(req(),{...env,VALUES_BACKUP:delayedBackup});
+    assert.equal(catchup.status,502);
+    assert.equal((await catchup.json()).code,'SOURCE_ROLLBACK');
   }finally{globalThis.fetch=originalFetch;}
 });
 

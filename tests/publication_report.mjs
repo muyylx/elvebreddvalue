@@ -36,7 +36,7 @@ assert.equal(provenance.source+provenance.fallback+provenance.missing,item.check
 assert.equal(provenance.missing,item.unknown);
 assert.equal(item.unknownRecords.length,item.unknown);
 if(trade){
-  for(const k of ['displayMismatch','rawSumMismatch','rawFrostMismatch','sequentialBinary64TotalMismatch'])
+  for(const k of ['displayMismatch','rawSumMismatch','sequentialBinary64TotalMismatch'])
     if(k in trade)assert.equal(trade[k],0,k);
 }
 const evidence=referenceDir?{
@@ -48,8 +48,8 @@ const evidence=referenceDir?{
 }:null;
 if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.fallback.pets+item.fallback.other,provenance.fallback);assert.equal(trade.trades,100000);}
 
- // Currency publication is fail-closed: schema, source oracle and conversion contract.
- assert.equal(data.schema_version,'2.1','Unsupported catalog schema');
+ // Currency publication is fail-closed: schema, source oracle and Shark calculations.
+ assert.equal(data.schema_version,'3.0','Unsupported catalog schema');
  assert.ok(typeof data.formula_version==='string' && data.formula_version.length>0);
  for(const key of ['updated_at','checked_at','data_updated_at']){
    assert.ok(typeof data[key]==='string' && Number.isFinite(Date.parse(data[key])),key+' invalid');
@@ -58,17 +58,11 @@ if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.f
  assert.equal(data.updated_at,data.checked_at);
  assert.ok(Date.parse(data.data_updated_at)<=Date.parse(data.checked_at));
  assert.ok(referenceDir && evidence,'Current source evidence required');
- assert.equal(data.currency.base,'Shark');
- assert.deepEqual(Object.keys(data.currency.units_per_shark).sort(),['Frost','Shark']);
- assert.equal(data.currency.units_per_shark.Shark,1);
- assert.equal(data.currency.frost_in_shark,item.anchor,'Source anchor oracle mismatch');
- assert.equal(data.currency.units_per_shark.Frost,1/item.anchor,'Source Frost rate mismatch');
- assert.equal(data.calculation.frost_total,'sum_shark_then_divide_by_frost_in_shark');
+ assert.deepEqual(data.currency,{base:'Shark',units_per_shark:{Shark:1}});
  assert.equal(data.calculation.browser_shark_total,'sum_shark_in_selection_order');
- assert.equal(data.calculation.browser_frost_total,'sum_per_item_frost_in_selection_order');
  assert.equal(data.calculation.display_rounding,'math_round_2dp_then_trim_zeros');
+ assert.deepEqual(trade.modes,['Shark']);
  assert.equal(trade.rawSumMismatch,0);
- assert.equal(trade.rawFrostMismatch,0);
  assert.equal(trade.displayMismatch,0);
  assert.equal(trade.sideDifferenceMismatch,0);
  assert.equal(trade.directionMismatch,0);
@@ -110,7 +104,7 @@ try{
     etag:tag,schema_version:res.headers.get('X-Schema-Version'),formula_version:res.headers.get('X-Formula-Version'),
     api_version:res.headers.get('X-API-Version'),worker_version:res.headers.get('X-Worker-Version'),
     item_verification:item,trade_verification:trade,worker_body_sha256:sha256(body),provenance,
-    currency_verification:{status:'passed',schema:'2.1',exact_source_rates:true,exact_candidate_worker_bytes:true,conversion_scope:'source_oracle_ordered_aggregation_and_totals_formatting',live_ui_parity:'not_verified'},
+    currency_verification:{status:'passed',schema:'3.0',currency:'Shark',exact_candidate_worker_bytes:true,calculation_scope:'source_oracle_ordered_aggregation_and_totals_formatting',live_ui_parity:'not_verified'},
     verification_coverage:{individual_prices:'passed',trade_components:'passed',
       component_trades:trade.trades,original_ui_aggregation:'original_calculator_module_passed',
       original_ui_totals_formatting:'original_calculator_module_passed',
