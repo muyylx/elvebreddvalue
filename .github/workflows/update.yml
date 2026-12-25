@@ -43,7 +43,7 @@ jobs:
           candidate=$(mktemp -d)
           trap 'rm -rf "$candidate"' EXIT
           cp values.json "$candidate/values.json"
-          python3 -B scraper.py --output "$candidate/values.json" --reference-dir "$candidate" | tee "$candidate/scraper.log"
+          python3 -B scraper.py --output "$candidate/values.json" --reference-dir "$candidate" --diagnostic-dir "$RUNNER_TEMP/elvebredd-source-bundles" | tee "$candidate/scraper.log"
           python3 -B -c 'import sys,pathlib; assert pathlib.Path(sys.argv[1]).stat().st_size <= 16*1024*1024' "$candidate/values.json"
           ITEM_REPORT="$candidate/items.json" node tests/verify_original.cjs "$candidate" "$candidate/values.json" | tee "$candidate/oracle.log"
           CANDIDATE_JSON="$candidate/values.json" node --test tests/worker.test.mjs
@@ -51,6 +51,14 @@ jobs:
           cp -- "$candidate/items.json" verification-items.json
           mv "$candidate/verification.json" verification.json
           mv "$candidate/values.json" values.json
+      - name: Upload live source bundles when verification fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elvebredd-source-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/elvebredd-source-bundles/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Store machine-readable item evidence
         uses: actions/upload-artifact@v4
         with:
