@@ -49,9 +49,9 @@ const formatterModule = pinnedFragment(
 );
 
 assert.match(calculatorSource, /\(0,eb\.U\)\(t,\(0,eb\.I\)\(t,r\),!1\)/);
-assert.match(tradeSource, /t\$=\(0,n\.useCallback\)\(e=>ee\(e,e_\),\[e_\]\)/);
+assert.match(tradeSource, /tT=\(0,n\.useCallback\)\(e=>ee\(e,eZ\),\[eZ\]\)/);
 assert.match(tradeSource, /S=e\.i\(999984\)/);
-assert.match(tradeSource, /tF=\(0,n\.useCallback\)\(e=>\(0,S\.f\)\(e,u,tG\),\[u,tG\]\),tP=tF\(tB\),tV=tF\(tT\),tW=tF\(tA\)/);
+assert.match(tradeSource, /tV=\(0,n\.useCallback\)\(e=>\(0,S\.f\)\(e,u,tP\),\[u,tP\]\),tW=tV\(tA\),tz=tV\(tR\),tK=tV\(tI\)/);
 
 function compile(source) {
   return vm.runInNewContext(source, Object.create(null), { timeout: 1000 });
