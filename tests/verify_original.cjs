@@ -58,8 +58,8 @@ function compile(source) {
 }
 const ui = {
   sum: compile(reduceSide),
-  difference: compile(`(tB,tT)=>(${difference})`),
-  direction: compile(`(tB,tT)=>(${direction})`),
+  difference: compile(`(tA,tR)=>(${difference})`),
+  direction: compile(`(tA,tR)=>(${direction})`),
   format: compile(`let format; (${formatterModule})({s: ([name, kind, declared]) => {format = declared}}); format`),
 };
 
