@@ -151,15 +151,20 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     return catalogue, list(dict.fromkeys(scripts))
 
 
-def verify_source(scripts: list[str], evidence: dict | None = None) -> tuple[str, str]:
+def verify_source(scripts: list[str], evidence: dict | None = None, diagnostic_dir: Path | None = None) -> tuple[str, str]:
     calculator_asset = None
     rules_asset = None
     modules = {}
     scanned = 0
     marker_hits = {"rules": 0, "calculator": 0, "trade": 0, "formatter": 0}
-    for path in reversed(scripts):
+    for index, path in enumerate(reversed(scripts)):
         bundle = fetch(BASE_URL + path, {"application/javascript", "text/javascript"})
         scanned += 1
+        if diagnostic_dir is not None:
+            # Preserve the exact live source bytes so a changed minified
+            # formatter can be reviewed rather than guessed from log snippets.
+            safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", path.rsplit("/", 1)[-1])
+            (diagnostic_dir / f"{index:03d}-{safe_name}").write_bytes(bundle)
         marker_hits["rules"] += bool(RULES_MODULE.search(bundle))
         marker_hits["calculator"] += all(marker in bundle for marker in CALCULATOR_MARKERS)
         marker_hits["trade"] += TRADE_MARKER in bundle
@@ -368,6 +373,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("values.json"))
     parser.add_argument("--reference-dir", type=Path, help="Temporary original-module evidence for independent CI verification")
+    parser.add_argument("--diagnostic-dir", type=Path, help="Temporary downloaded source bundles for formula diagnostics")
     parser.add_argument("--allow-removal", action="append", default=[], metavar="CATEGORY:ID")
     args = parser.parse_args()
     try:
@@ -377,7 +383,9 @@ def main() -> int:
             raise ValueError("Invalid --allow-removal CATEGORY:ID")
         catalogue, scripts = parse_catalog(fetch(CALCULATOR, {"text/html"}))
         reference_files = {}
-        rules_asset, calculator_asset = verify_source(scripts, reference_files)
+        if args.diagnostic_dir is not None:
+            args.diagnostic_dir.mkdir(parents=True, exist_ok=True)
+        rules_asset, calculator_asset = verify_source(scripts, reference_files, args.diagnostic_dir)
         snapshot = build_snapshot(catalogue, rules_asset, calculator_asset)
         previous = strict_loads(args.output.read_bytes()) if args.output.exists() else {}
         flagged = anomalies(previous, snapshot, CATEGORIES.values())
