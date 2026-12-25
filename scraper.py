@@ -155,8 +155,15 @@ def verify_source(scripts: list[str], evidence: dict | None = None) -> tuple[str
     calculator_asset = None
     rules_asset = None
     modules = {}
+    scanned = 0
+    marker_hits = {"rules": 0, "calculator": 0, "trade": 0, "formatter": 0}
     for path in reversed(scripts):
         bundle = fetch(BASE_URL + path, {"application/javascript", "text/javascript"})
+        scanned += 1
+        marker_hits["rules"] += bool(RULES_MODULE.search(bundle))
+        marker_hits["calculator"] += all(marker in bundle for marker in CALCULATOR_MARKERS)
+        marker_hits["trade"] += TRADE_MARKER in bundle
+        marker_hits["formatter"] += bool(re.search(FORMATTER_MARKER, bundle))
         if rules_asset is None and (match := RULES_MODULE.search(bundle)):
             observed_hash = hashlib.sha256(match[0]).hexdigest()
             if observed_hash != RULES_HASH:
@@ -176,7 +183,11 @@ def verify_source(scripts: list[str], evidence: dict | None = None) -> tuple[str
             if evidence is not None:
                 evidence.update(modules)
             return rules_asset, calculator_asset
-    raise ValueError("Could not verify the current Elvebredd pricing and currency formulas")
+    missing = [name for name, present in (("rules", rules_asset), ("calculator", calculator_asset),
+               ("trade", modules.get("trade-module.js")), ("formatter", modules.get("pricing-formatter-module.js"))) if not present]
+    raise ValueError(f"Could not verify current Elvebredd formulas; scanned={scanned}/{len(scripts)}; "
+                     f"marker_hits={marker_hits}; missing={','.join(missing)}; "
+                     f"assets={scripts[:8]}")
 
 
 def number(value: object) -> int | float | None:
