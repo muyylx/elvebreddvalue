@@ -83,6 +83,16 @@ class CalculatorHTML(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=False)
         self.flight = []
+        self.assets = []
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        if tag.lower() != "script":
+            return
+        src = dict(attrs).get("src")
+        if isinstance(src, str):
+            path = src.split("?", 1)[0]
+            if ASSET_PATH.fullmatch(path):
+                self.assets.append(path)
 
     def handle_data(self, data: str) -> None:
         if not data.startswith(FLIGHT_PUSH):
@@ -123,7 +133,11 @@ def parse_catalog(page: bytes) -> tuple[dict, list[str]]:
     if not isinstance(imported, list) or len(imported) < 2 or not isinstance(imported[1], list):
         raise ValueError("Malformed calculator script list")
     dependencies = imported[1]
-    scripts = []
+    # Next.js may move calculator logic into shared/dynamic chunks that are
+    # referenced by ordinary script tags rather than the Flight component's
+    # import list. Include both sources; verify_source still pins every
+    # pricing module by its reviewed content hash before publication.
+    scripts = list(parser.assets)
     for reference in dependencies:
         if not isinstance(reference, str):
             raise ValueError("Malformed calculator script reference")
