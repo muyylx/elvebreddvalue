@@ -36,12 +36,12 @@ const reduceSide = pinnedFragment(
   '8d8cf3d6f43951aedd1c0bb1b99c1f0a437d6ab4a18bbfdcfa30573d2e58d447',
 );
 const difference = pinnedFragment(
-  tradeSource, /tA=(Math\.abs\(tB-tT\)),tR=/,
-  '27a69f7838dfc409ac345e5888ef4eafea4cae9604a186c5942abbdaac7aa46d',
+  tradeSource, /tI=(Math\.abs\(tA-tR\)),tO=/,
+  'db021fa8a01a605d5b9599b2ca56c9ec7cf786b67ee12cac8823fc587e214e15',
 );
 const direction = pinnedFragment(
-  tradeSource, /tR=(tB===tT\?"none":tB>tT\?"down":"up"),tI=/,
-  '1a66f0213825973c8361572faefbf594d98052f22f1cb74ecddaec8bf77375ff',
+  tradeSource, /tO=(tA===tR\?"none":tA>tR?"down":"up"),tG=/,
+  '8579279f5543e7ee32d45ffbfb0bb7461a70e3d9e07b46ef5cf314da9de256f9',
 );
 const formatterModule = pinnedFragment(
   formatterSource, /999984,(C=>\{"use strict";.*?\}\]\)\})/s,
