@@ -44,8 +44,8 @@ const direction = pinnedFragment(
   '1a66f0213825973c8361572faefbf594d98052f22f1cb74ecddaec8bf77375ff',
 );
 const formatterModule = pinnedFragment(
-  formatterSource, /999984,(e=>\{.*?\}\]\)\})/s,
-  '3e76473387e6235724c6c014c17816e6a36b2d9a90ea923f1010753d4dcbd25b',
+  formatterSource, /999984,(C=>\{"use strict";.*?\}\]\)\})/s,
+  'ae20a492b47a0ee54f8974e8a5d15fa1cb3d0c691cd31220c56cd5d4647bf421',
 );
 
 assert.match(calculatorSource, /\(0,eb\.U\)\(t,\(0,eb\.I\)\(t,r\),!1\)/);
@@ -145,10 +145,11 @@ assert.equal(data.calculation.browser_shark_total, 'sum_shark_in_selection_order
 assert.equal(data.calculation.display_rounding, 'math_round_2dp_then_trim_zeros');
 
 function clientDisplay(value) {
-  return (Math.round(100 * value) / 100).toFixed(2).replace(/\.?0+$/, '');
+  const normalized = Number.isFinite(value) ? value : 0;
+  return (Math.round(100 * normalized) / 100).toFixed(2).replace(/\.?0+$/, '');
 }
 
-for (const value of [0, 0.0049999999, 0.005, 0.0050000001, 0.8999999999999999, 1.005, 2.675, 327]) {
+for (const value of [0, 0.0049999999, 0.005, 0.0050000001, 0.8999999999999999, 1.005, 2.675, 327, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
   assert.equal(clientDisplay(value), ui.format(value, 'Adopt Me'), `Rounding ${value}`);
 }
 const knownDecimalTail = [0.19, 0.71].map(value => ({ value }));
