@@ -52,7 +52,7 @@ CALCULATOR_MARKERS = (
     b'(0,eb.U)(t,(0,eb.I)(t,r),!1)',
 )
 TRADE_MARKER = b'(e,t)=>e.reduce((e,r)=>e+("two"===t?r.secondaryValue??r.value:r.value),0)'
-FORMATTER_MARKER = rb'(Math.round(100*r(e))/100).toFixed(2).replace(/\.?0+$/,"")'
+FORMATTER_MARKER = rb'\(Math\.round\(100\*e\(C\)\)/100\)\.toFixed\(2\)\.replace\(/\\.?0\+$/,"\")'
 
 
 def fetch(url: str, media_types: set[str], *, revalidate: bool = False) -> bytes:
