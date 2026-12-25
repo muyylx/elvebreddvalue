@@ -182,7 +182,7 @@ def verify_source(scripts: list[str], evidence: dict | None = None, diagnostic_d
             modules["calculator-module.js"] = bundle
         if TRADE_MARKER in bundle:
             modules["trade-module.js"] = bundle
-        if FORMATTER_MARKER in bundle:
+        if re.search(FORMATTER_MARKER, bundle):
             modules["pricing-formatter-module.js"] = bundle
         if len(modules) == 4:
             if evidence is not None:
