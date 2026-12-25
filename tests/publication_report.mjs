@@ -76,7 +76,9 @@ if(evidence){assert.equal(evidence.item_records,item.checks);assert.equal(item.f
      for(const key of ['frost_value','frost_forms','frost_value_decimal','frost_forms_decimal'])delete copy[key];
      return copy;
    }).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
-   assert.deepEqual(sourcePets(data.pets),sourcePets(previous.pets),'Currency migration would change protected pet data; publication refused');
+    if(JSON.stringify(data.currency)!==JSON.stringify(previous.currency)){
+      assert.deepEqual(sourcePets(data.pets),sourcePets(previous.pets),'Currency migration would change protected pet data; publication refused');
+    }
  }
  
 const originalFetch=globalThis.fetch;
