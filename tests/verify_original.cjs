@@ -40,7 +40,7 @@ const difference = pinnedFragment(
   'db021fa8a01a605d5b9599b2ca56c9ec7cf786b67ee12cac8823fc587e214e15',
 );
 const direction = pinnedFragment(
-  tradeSource, /tO=(tA===tR\?"none":tA>tR?"down":"up"),tG=/,
+  tradeSource, /tO=(tA===tR\?"none":tA>tR\?"down":"up"),tG=/,
   '8579279f5543e7ee32d45ffbfb0bb7461a70e3d9e07b46ef5cf314da9de256f9',
 );
 const formatterModule = pinnedFragment(
