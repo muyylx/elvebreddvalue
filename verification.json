@@ -1,9 +1,9 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "6b1f4ec22b6790d0e7a5b14607a973ff90ddd0e62a0eda28a7905e9ea65f7ac7",
+  "sha256": "4204a5e64f2bbdadb0ed052fbc4b31a5123b64c458e29848a0ac2918c85d4408",
   "bytes": 2559525,
-  "checked_at": "2026-12-29T08:18:06.918827+00:00",
+  "checked_at": "2026-12-29T15:13:23.291278+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
     "version": 751,
@@ -817,7 +817,7 @@
     "maxNewRel": 0,
     "scope": "independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "6b1f4ec22b6790d0e7a5b14607a973ff90ddd0e62a0eda28a7905e9ea65f7ac7",
+  "worker_body_sha256": "4204a5e64f2bbdadb0ed052fbc4b31a5123b64c458e29848a0ac2918c85d4408",
   "provenance": {
     "source": 9900,
     "fallback": 2749,
@@ -1115,11 +1115,11 @@
     },
     "items_sha256": "fec83341fc9a6e9cd5662881c561eff17f9e7fec13d2c2e52f6c9d22a809efc2",
     "item_records": 12666,
-    "item_artifact": "verified-items-52480224523"
+    "item_artifact": "verified-items-52549689661"
   },
   "worker_source_sha256": "74a14f9aa02ed4ea63d744a8553582088bf5729bb220d722ed0b64779cb41f74",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "52480224523",
-  "generator_commit": "eabad68bb91cc077053540087b06066db731aa9b"
+  "run_id": "52549689661",
+  "generator_commit": "3bed2c5c671110639012df544d867d236b95dfa2"
 }
