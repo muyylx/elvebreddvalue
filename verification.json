@@ -1,14 +1,14 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "96783f6606002bd116392cdd5aa7b67d20f4ba0ac845165286cb6922819ecfcf",
-  "bytes": 2559525,
-  "checked_at": "2026-12-29T22:42:47.174519+00:00",
+  "sha256": "5a49947c7a61f25f01baa7512e107494b8d250a2665e4f1515f8ee3210ea3a28",
+  "bytes": 2559390,
+  "checked_at": "2026-12-30T03:30:36.719582+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 751,
-    "key": "v1.751.56b0ab4b1fe074d8",
-    "catalogue_sha256": "a77dd7a055a5881cc7f3febf33f16c4a0ca9e36f3f5fbec5d0bad6bf46b84754",
+    "version": 753,
+    "key": "v1.753.267cf1888e81c491",
+    "catalogue_sha256": "c1976c978635d812b8d7dd39d479c18711960a2b9657d81271480932b04c2482",
     "rules": "https://elvebredd.com/_next/static/chunks/1eyugw0334fz_.js?dpl=20261229-163227",
     "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261229-163227"
   },
@@ -31,9 +31,9 @@
     "other": 32,
     "total": 3558
   },
-  "price_revision": "757fecd7c952805ba7da911b3e02aea1eceb73568777f910c880918e03e0e8c0",
-  "metadata_revision": "f76339d66e79af6083a702a2a83084e5545d1b3ea30e462cdee3f2f255d43fb4",
-  "etag": "W/\"757fecd7c952805ba7da911b3e02aea1eceb73568777f910c880918e03e0e8c0-f76339d66e79af6083a702a2a83084e5545d1b3ea30e462cdee3f2f255d43fb4\"",
+  "price_revision": "2d7b5367b5339fdf080a56722533d0a4ea5218a2e45892583984348e3de4833e",
+  "metadata_revision": "8baf71971e7944cf30d85ba4a5feb307b6f4e7b67f25a73c0fbc9b3ece2fa135",
+  "etag": "W/\"2d7b5367b5339fdf080a56722533d0a4ea5218a2e45892583984348e3de4833e-8baf71971e7944cf30d85ba4a5feb307b6f4e7b67f25a73c0fbc9b3ece2fa135\"",
   "schema_version": "3.0",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
@@ -811,13 +811,13 @@
     "sequentialBinary64TotalMismatch": 0,
     "sideDifferenceMismatch": 0,
     "directionMismatch": 0,
-    "orderMismatch": 60195,
+    "orderMismatch": 60187,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
     "scope": "independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "96783f6606002bd116392cdd5aa7b67d20f4ba0ac845165286cb6922819ecfcf",
+  "worker_body_sha256": "5a49947c7a61f25f01baa7512e107494b8d250a2665e4f1515f8ee3210ea3a28",
   "provenance": {
     "source": 9900,
     "fallback": 2749,
@@ -1107,19 +1107,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "9ac242fc09a8bc930096718a9bbaec0501a7ff8db1525e4f27eac48b66833bd3",
+      "catalogue.json": "42d867a2ebdaef277ae544435be666161a67dabccdb8907b440014d6bf432439",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "29ea267ad66d7883033eccbb58d9470bdd997820959ca19b6b2a30f40f3c34d8",
       "pricing-formatter-module.js": "3c2df734794c758f23046ae13673bad841d40e4f392a7d851f3c400c7eb23055"
     },
-    "items_sha256": "fec83341fc9a6e9cd5662881c561eff17f9e7fec13d2c2e52f6c9d22a809efc2",
+    "items_sha256": "067c735331f0fb338c82c6bcc74065679abb4992a34b2a817e939877816ce6d0",
     "item_records": 12666,
-    "item_artifact": "verified-items-52629822866"
+    "item_artifact": "verified-items-52671460097"
   },
   "worker_source_sha256": "74a14f9aa02ed4ea63d744a8553582088bf5729bb220d722ed0b64779cb41f74",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "52629822866",
-  "generator_commit": "b8a56580d3f19bfa8e9d5ed0eada9777f0bb8ba1"
+  "run_id": "52671460097",
+  "generator_commit": "43fe390cb1212cca4594674cba8babbb1c7b061c"
 }
