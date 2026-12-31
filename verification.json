@@ -1,14 +1,14 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "b9c0288e123d76ab4c80df5ba57947ef57b222bc1f0e5b06e93334fc40bb3c37",
+  "sha256": "2ac8f71c406132db501a39259c55d1b8ccb0b0d6a0b22e1ebf5830bfe3ba6fed",
   "bytes": 2560884,
-  "checked_at": "2026-12-31T10:07:47.759077+00:00",
+  "checked_at": "2026-12-31T16:22:38.509202+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 756,
-    "key": "v1.756.283fe96accae1ef8",
-    "catalogue_sha256": "be908af9667d40896fea5d21605b6b541f4c2694bcb4050ae90bc4aebb877438",
+    "version": 757,
+    "key": "v1.757.7a9e6547123db45e",
+    "catalogue_sha256": "7795ded30a7b6d961ee75123015d13b3d23aaf325183fa32aac7d6e0dc9b08cf",
     "rules": "https://elvebredd.com/_next/static/chunks/3xn5ub_jwco32.js?dpl=20261230-223903",
     "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261230-223903"
   },
@@ -31,9 +31,9 @@
     "other": 32,
     "total": 3559
   },
-  "price_revision": "94af077df01094ddba2571f1684f7412406750dabf3d1e65b48959856a045923",
-  "metadata_revision": "96ea1ab52f086186c435a26b8b49da5e92f74b7657e4b047840ef114a1cbc708",
-  "etag": "W/\"94af077df01094ddba2571f1684f7412406750dabf3d1e65b48959856a045923-96ea1ab52f086186c435a26b8b49da5e92f74b7657e4b047840ef114a1cbc708\"",
+  "price_revision": "5b13c71f6e0458d2847f6e6da22682df465b0b4f9da574a778d07da9f88e3c34",
+  "metadata_revision": "80471893a800039a3d6fe3a0069307f21e5374911a4ac7ac4e51092a390986a1",
+  "etag": "W/\"5b13c71f6e0458d2847f6e6da22682df465b0b4f9da574a778d07da9f88e3c34-80471893a800039a3d6fe3a0069307f21e5374911a4ac7ac4e51092a390986a1\"",
   "schema_version": "3.0",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
@@ -817,7 +817,7 @@
     "maxNewRel": 0,
     "scope": "independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "b9c0288e123d76ab4c80df5ba57947ef57b222bc1f0e5b06e93334fc40bb3c37",
+  "worker_body_sha256": "2ac8f71c406132db501a39259c55d1b8ccb0b0d6a0b22e1ebf5830bfe3ba6fed",
   "provenance": {
     "source": 9912,
     "fallback": 2749,
@@ -1107,19 +1107,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "802fbfb64bb9fc3b8234381870b9a0624f3ce8bc60b296c3e51557806c096c01",
+      "catalogue.json": "6561b82c4e2c92cc5ec540c7df32876fac4425e9d046620ef6fe6f3c86c842e0",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "29ea267ad66d7883033eccbb58d9470bdd997820959ca19b6b2a30f40f3c34d8",
       "pricing-formatter-module.js": "3c2df734794c758f23046ae13673bad841d40e4f392a7d851f3c400c7eb23055"
     },
-    "items_sha256": "83f88c517565226154efe9d046d77cede4b6bec6df11619722fbb502051ea785",
+    "items_sha256": "76b43d7c9a76284d0834e078cd3f97445a2320e34d47ffb12669d35a68f7895a",
     "item_records": 12678,
-    "item_artifact": "verified-items-52945218526"
+    "item_artifact": "verified-items-52998775341"
   },
   "worker_source_sha256": "74a14f9aa02ed4ea63d744a8553582088bf5729bb220d722ed0b64779cb41f74",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "52945218526",
-  "generator_commit": "5e5f21c795995f86c3ca7ecfd04f61bb3b70d6a6"
+  "run_id": "52998775341",
+  "generator_commit": "6641b110c3c371d4d26e5b59d75ff38bfd54272a"
 }
