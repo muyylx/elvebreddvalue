@@ -1,14 +1,14 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "3a8dab325b9a573345be922571d4c9df0b0de06841970162de5a771ff08ab95f",
-  "bytes": 2559390,
-  "checked_at": "2026-12-31T01:01:22.456203+00:00",
+  "sha256": "db079ad40333f13194e252fb8ff717938aed1eda26e5863df756a5cc708054af",
+  "bytes": 2560884,
+  "checked_at": "2026-12-31T07:56:07.648255+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 754,
-    "key": "v1.754.917e4ad4a693cbce",
-    "catalogue_sha256": "54ff269a640a468127256c288576e5085109ccfa09ac6180ad2b5e89e63e5e61",
+    "version": 756,
+    "key": "v1.756.283fe96accae1ef8",
+    "catalogue_sha256": "be908af9667d40896fea5d21605b6b541f4c2694bcb4050ae90bc4aebb877438",
     "rules": "https://elvebredd.com/_next/static/chunks/3xn5ub_jwco32.js?dpl=20261230-223903",
     "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261230-223903"
   },
@@ -19,7 +19,7 @@
     }
   },
   "counts": {
-    "pets": 828,
+    "pets": 829,
     "food": 93,
     "accessories": 981,
     "gifts": 70,
@@ -29,17 +29,17 @@
     "toys": 766,
     "stickers": 371,
     "other": 32,
-    "total": 3558
+    "total": 3559
   },
-  "price_revision": "10da008843e2ae3a100f43243385f0882bba2a0a0fbb961069268e7fc870d830",
-  "metadata_revision": "0e0c8d3d7d87dbf33ec229fe13ce0c69491ef2c097cd7d8ac92b91bc0def4082",
-  "etag": "W/\"10da008843e2ae3a100f43243385f0882bba2a0a0fbb961069268e7fc870d830-0e0c8d3d7d87dbf33ec229fe13ce0c69491ef2c097cd7d8ac92b91bc0def4082\"",
+  "price_revision": "94af077df01094ddba2571f1684f7412406750dabf3d1e65b48959856a045923",
+  "metadata_revision": "96ea1ab52f086186c435a26b8b49da5e92f74b7657e4b047840ef114a1cbc708",
+  "etag": "W/\"94af077df01094ddba2571f1684f7412406750dabf3d1e65b48959856a045923-96ea1ab52f086186c435a26b8b49da5e92f74b7657e4b047840ef114a1cbc708\"",
   "schema_version": "3.0",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
   "worker_version": "1.3.0",
   "item_verification": {
-    "checks": 12666,
+    "checks": 12678,
     "unknown": 17,
     "sourceUnknownZero": 17,
     "explicitZeros": 14,
@@ -811,15 +811,15 @@
     "sequentialBinary64TotalMismatch": 0,
     "sideDifferenceMismatch": 0,
     "directionMismatch": 0,
-    "orderMismatch": 60187,
+    "orderMismatch": 59942,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
     "scope": "independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "3a8dab325b9a573345be922571d4c9df0b0de06841970162de5a771ff08ab95f",
+  "worker_body_sha256": "db079ad40333f13194e252fb8ff717938aed1eda26e5863df756a5cc708054af",
   "provenance": {
-    "source": 9900,
+    "source": 9912,
     "fallback": 2749,
     "missing": 17,
     "ambiguous_records": [
@@ -1107,19 +1107,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "56507a1b2876586fc4465c1f9ecfc07a087272b82133400d820116781458da7c",
+      "catalogue.json": "802fbfb64bb9fc3b8234381870b9a0624f3ce8bc60b296c3e51557806c096c01",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "29ea267ad66d7883033eccbb58d9470bdd997820959ca19b6b2a30f40f3c34d8",
       "pricing-formatter-module.js": "3c2df734794c758f23046ae13673bad841d40e4f392a7d851f3c400c7eb23055"
     },
-    "items_sha256": "c519858a7bbd38ed2534e1dbc1b5dad6d48ef65206f82571f82ee059c784dfa8",
-    "item_records": 12666,
-    "item_artifact": "verified-items-52875173405"
+    "items_sha256": "83f88c517565226154efe9d046d77cede4b6bec6df11619722fbb502051ea785",
+    "item_records": 12678,
+    "item_artifact": "verified-items-52927151393"
   },
   "worker_source_sha256": "74a14f9aa02ed4ea63d744a8553582088bf5729bb220d722ed0b64779cb41f74",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "52875173405",
-  "generator_commit": "acd9c2eb5a54d817b692320fe8100662d377e1cd"
+  "run_id": "52927151393",
+  "generator_commit": "c073cef022372b8f883df2a0123690f56b9d49ee"
 }
