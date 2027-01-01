@@ -1,16 +1,16 @@
 {
   "report_version": 3,
   "verification_status": "passed",
-  "sha256": "ffa8092c60eb1d76c4a2491f4864ed51239024d9516256f432e8957e54d2023d",
-  "bytes": 2560884,
-  "checked_at": "2026-12-31T22:39:14.431020+00:00",
+  "sha256": "335aa1c8033968cb38408a24a77d8624460497c88f349749336b47a01a400181",
+  "bytes": 2560963,
+  "checked_at": "2027-01-01T03:46:43.346580+00:00",
   "source": {
     "catalogue": "https://elvebredd.com/adopt-me-calculator",
-    "version": 757,
-    "key": "v1.757.7a9e6547123db45e",
-    "catalogue_sha256": "7795ded30a7b6d961ee75123015d13b3d23aaf325183fa32aac7d6e0dc9b08cf",
-    "rules": "https://elvebredd.com/_next/static/chunks/3xn5ub_jwco32.js?dpl=20261230-223903",
-    "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20261230-223903"
+    "version": 758,
+    "key": "v1.758.1241c3066d50ba1c",
+    "catalogue_sha256": "e3b2fd2a4d38f6485db521f355a549121fd9a6b9941ac0cfa23d516d7ad3c9b3",
+    "rules": "https://elvebredd.com/_next/static/chunks/3xn5ub_jwco32.js?dpl=20270101-020222",
+    "calculator": "https://elvebredd.com/_next/static/chunks/3pgehsrb7cw9k.js?dpl=20270101-020222"
   },
   "currency": {
     "base": "Shark",
@@ -31,9 +31,9 @@
     "other": 32,
     "total": 3559
   },
-  "price_revision": "5b13c71f6e0458d2847f6e6da22682df465b0b4f9da574a778d07da9f88e3c34",
-  "metadata_revision": "80471893a800039a3d6fe3a0069307f21e5374911a4ac7ac4e51092a390986a1",
-  "etag": "W/\"5b13c71f6e0458d2847f6e6da22682df465b0b4f9da574a778d07da9f88e3c34-80471893a800039a3d6fe3a0069307f21e5374911a4ac7ac4e51092a390986a1\"",
+  "price_revision": "3645185f93b12aa761f22f2644c033199fbc04a881156985d46782f27b8cc972",
+  "metadata_revision": "84d21a842b6fe7a14b83e72b0ce93467c04fbab088cb52fe55e85f20d2b9e15f",
+  "etag": "W/\"3645185f93b12aa761f22f2644c033199fbc04a881156985d46782f27b8cc972-84d21a842b6fe7a14b83e72b0ce93467c04fbab088cb52fe55e85f20d2b9e15f\"",
   "schema_version": "3.0",
   "formula_version": "elvebredd-9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
   "api_version": "1.0.1",
@@ -811,13 +811,13 @@
     "sequentialBinary64TotalMismatch": 0,
     "sideDifferenceMismatch": 0,
     "directionMismatch": 0,
-    "orderMismatch": 59942,
+    "orderMismatch": 59984,
     "maxOrderAbs": 7.275957614183426e-12,
     "maxNewAbs": 0,
     "maxNewRel": 0,
     "scope": "independent original item pricing, ordered Shark sum, display formatting, difference and arrow direction on public JS; catalog item values only"
   },
-  "worker_body_sha256": "ffa8092c60eb1d76c4a2491f4864ed51239024d9516256f432e8957e54d2023d",
+  "worker_body_sha256": "335aa1c8033968cb38408a24a77d8624460497c88f349749336b47a01a400181",
   "provenance": {
     "source": 9912,
     "fallback": 2749,
@@ -1107,19 +1107,19 @@
   },
   "evidence": {
     "sources": {
-      "catalogue.json": "6561b82c4e2c92cc5ec540c7df32876fac4425e9d046620ef6fe6f3c86c842e0",
+      "catalogue.json": "4d68ddb433a0368197095c09902b8a05d8d9e563eaf7cc2a3f9fd9249b83f934",
       "rules-module.js": "9e918858b544fcf36f1be5a72687dccdcbf469564e7a2b9ddc3588f1faf01b12",
       "calculator-module.js": "437dabd236482ca5b058e488deacaa623aa905cd9bfd7c65bccd77ee7d6872ac",
       "trade-module.js": "29ea267ad66d7883033eccbb58d9470bdd997820959ca19b6b2a30f40f3c34d8",
       "pricing-formatter-module.js": "3c2df734794c758f23046ae13673bad841d40e4f392a7d851f3c400c7eb23055"
     },
-    "items_sha256": "76b43d7c9a76284d0834e078cd3f97445a2320e34d47ffb12669d35a68f7895a",
+    "items_sha256": "3ce00dfd9cd6419e6bffa4a636da0c4527607b2e090186e642fb2cc1a6538807",
     "item_records": 12678,
-    "item_artifact": "verified-items-53049806268"
+    "item_artifact": "verified-items-53084196995"
   },
   "worker_source_sha256": "74a14f9aa02ed4ea63d744a8553582088bf5729bb220d722ed0b64779cb41f74",
   "scope": "Exact verified candidate bytes through repository Worker with mocked origin; not a live authenticated HTTP request",
   "ui_profit_and_wfl": "not_independently_verified",
-  "run_id": "53049806268",
-  "generator_commit": "cfc3db6a291e18f4a46f3eb54701049623ff301b"
+  "run_id": "53084196995",
+  "generator_commit": "cb20e1f211064d01610345d526887d200e85f777"
 }
